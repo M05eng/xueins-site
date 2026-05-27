@@ -1,0 +1,15 @@
+# Node modules
+node_modules/
+
+# Lockfiles
+package-lock.json
+
+# macOS
+.DS_Store
+
+# Editor dirs
+.vscode/
+.idea/
+
+# Build artifacts
+xueins-*.tar.gz

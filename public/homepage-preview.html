@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <!doctype html>
+  <html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>xueins - 首页预览</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="inner">
+        <div class="brand">xueins</div>
+        <nav class="nav">
+          <a href="/homepage-preview.html">首页</a>
+          <a href="/about.html">关于</a>
+          <a href="/cases.html">案例</a>
+          <a href="#">工具</a>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="inner">
+        <h1 id="hero-title">把你的 Instagram 流量变成可衡量的商业增长</h1>
+        <p id="hero-subtitle">可复制的内容模板、案例拆解与落地页策略，帮助品牌把关注变成订单。</p>
+        <a id="hero-cta" class="btn" href="#">查看解决方案</a>
+      </div>
+    </section>
+
+    <main class="container">
+      <section class="cards" aria-label="核心能力">
+        <div class="card"><h3>可复制的 Reels 模板</h3><p class="muted">1分钟上手，降低素材成本。</p></div>
+        <div class="card"><h3>案例拆解与 A/B 方法论</h3><p class="muted">以数据驱动的优化流程。</p></div>
+        <div class="card"><h3>落地页与转化漏斗</h3><p class="muted">把流量变成可衡量的线索。</p></div>
+      </section>
+
+      <section class="container">
+        <h2>精选案例</h2>
+        <div class="cases-grid">
+          <article class="case">
+            <div style="height:140px;background:#eef2f6;border-radius:6px;margin-bottom:10px"></div>
+            <h4>DTC 品牌流量增长 40%</h4>
+            <p class="muted">短视频 + 卡片内容 + Link-in-bio 流程优化</p>
+            <a class="btn" href="#" style="margin-top:10px;display:inline-block">查看案例</a>
+          </article>
+
+          <article class="case">
+            <div style="height:140px;background:#eef2f6;border-radius:6px;margin-bottom:10px"></div>
+            <h4>用户投稿：2 周内获得首批种子用户</h4>
+            <p class="muted">UGC 与置换策略的实操流程</p>
+            <a class="btn" href="#" style="margin-top:10px;display:inline-block">查看案例</a>
+          </article>
+        </div>
+      </section>
+
+      <section style="text-align:center;margin:28px 0">
+        <a class="btn" href="#">领取模板包</a>
+        <a class="btn" href="#" style="background:var(--accent-2);margin-left:12px">查看案例详情</a>
+      </section>
+
+    </main>
+
+    <footer>
+      <div class="container">&copy; 2026 xueins — 将 Instagram 流量变成可衡量增长</div>
+    </footer>
+
+  </body>
+  </html>
+        "@context":"https://schema.org",
+        "@type":"WebPage",
+        "name": data.hero.title,
+        "description": data.hero.subtitle,
+        "url": data.meta.canonical_url
+      };
+      const s = document.createElement('script'); s.type='application/ld+json'; s.textContent = JSON.stringify(ld);
+      document.head.appendChild(s);
+    }
+  </script>
+</body>
+</html>

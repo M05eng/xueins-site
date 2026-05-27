@@ -1,0 +1,31 @@
+:root{
+  --bg:#0b1220; /* dark navy */
+  --surface:#0f1724;
+  --muted:#cbd5e1;
+  --accent:#00bcd4; /* cyan accent */
+  --accent-2:#4fd1c5; /* teal */
+  --card:#0f172430; /* translucent */
+  --btn-bg:var(--accent);
+  --btn-color:#042024;
+}
+*{box-sizing:border-box}
+body{font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; color:#0f1724; background:linear-gradient(180deg,#f7fafc, #f3f6f9);}
+.site-header{background:var(--bg);color:#fff;padding:14px 20px;position:sticky;top:0;z-index:40}
+.site-header .inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:700;font-size:18px;color:var(--accent-2)}
+.nav{display:flex;gap:14px}
+.nav a{color:#cbd5e1;text-decoration:none;padding:8px 10px;border-radius:6px}
+.nav a:hover{background:rgba(255,255,255,0.03);color:#fff}
+.hero{background-image:linear-gradient(rgba(3,7,18,0.55), rgba(3,7,18,0.55)), url('https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=1600&q=60');background-size:cover;background-position:center;color:#fff;padding:84px 20px}
+.hero .inner{max-width:1100px;margin:0 auto}
+.hero h1{font-size:36px;margin:0 0 12px;line-height:1.05}
+.hero p{margin:0 0 20px;color:rgba(255,255,255,0.9)}
+.btn{background:var(--btn-bg);color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block;font-weight:600}
+.container{max-width:1100px;margin:36px auto;padding:0 20px}
+.cards{display:flex;gap:18px;flex-wrap:wrap}
+.card{background:#fff;border-radius:10px;padding:18px;box-shadow:0 8px 20px rgba(11,18,32,0.06);flex:1 1 30%;min-width:220px}
+.cases-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.case{background:#fff;border-radius:10px;padding:14px;box-shadow:0 8px 20px rgba(11,18,32,0.06)}
+.muted{color:#64748b}
+footer{padding:28px 20px;background:#0b1220;color:#bcd7df;margin-top:40px}
+@media (max-width:800px){.hero h1{font-size:24px}.cards{flex-direction:column}.cases-grid{grid-template-columns:1fr}}

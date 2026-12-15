@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+.next
+out
+data
+public/uploads
+*.log
+*.tsbuildinfo
+.DS_Store

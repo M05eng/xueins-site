@@ -30,7 +30,11 @@ export async function POST(req: Request) {
       if (cover) draft.coverImage = cover;
     }
 
-    return NextResponse.json({ ok: true, draft });
+    return NextResponse.json({
+      ok: true,
+      draft,
+      demoMode: !process.env.LLM_API_KEY?.trim(),
+    });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "AI 解析重构失败";
     return NextResponse.json({ error: msg }, { status: 500 });

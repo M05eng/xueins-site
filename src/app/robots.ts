@@ -1,13 +1,33 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
+
+const SEARCH_AND_AI_CRAWLERS = [
+  "Googlebot",
+  "Bingbot",
+  "Baiduspider",
+  "Bytespider",
+  "GPTBot",
+  "OAI-SearchBot",
+  "Google-Extended",
+  "PerplexityBot",
+  "ClaudeBot",
+];
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://xueins.com";
+  const disallow = ["/admin", "/api/"];
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/admin", "/api/"],
-    },
-    sitemap: `${base}/sitemap.xml`,
+    rules: [
+      {
+        userAgent: SEARCH_AND_AI_CRAWLERS,
+        allow: "/",
+        disallow,
+      },
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow,
+      },
+    ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

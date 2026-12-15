@@ -1,11 +1,195 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  Image as ImageIcon,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import type { GeneratedArticleDraft } from "@/lib/ai";
+
+type TargetType = "knowledge" | "news";
+type MessageTone = "info" | "success" | "error";
+type KeyState = "loading" | "ready" | "missing" | "error";
+
+interface AdminArticle {
+  slug: string;
+  title: string;
+  date: string;
+  category: string;
+}
+
+interface KeyStatusResponse {
+  ok: boolean;
+  llm: { configured: boolean; model: string };
+  image: { configured: boolean; model: string };
+}
+
+interface ArticlesResponse {
+  ok: boolean;
+  articles: {
+    knowledge: AdminArticle[];
+    news: AdminArticle[];
+  };
+}
+
+const INPUT_CLASS =
+  "w-full rounded-xl border border-slate-700/80 bg-slate-950/60 px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 disabled:cursor-not-allowed disabled:opacity-60";
+const LABEL_CLASS = "block text-[11px] font-semibold tracking-[0.12em] text-slate-400";
+const SECTION_CLASS = "text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-300";
+
+const MESSAGE_CLASS: Record<MessageTone, string> = {
+  info: "border-cobalt/30 bg-cobalt/10 text-blue-100",
+  success: "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
+  error: "border-rose-400/25 bg-rose-400/10 text-rose-200",
+};
+
+function unquote(raw: string) {
+  const value = raw.trim();
+  if (
+    value.length >= 2 &&
+    value[0] === value[value.length - 1] &&
+    (value[0] === '"' || value[0] === "'")
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
+
+function parseMarkdownDraft(
+  text: string,
+  fileName: string,
+  targetType: TargetType
+): GeneratedArticleDraft {
+  const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  let frontmatter = "";
+  let content = normalized;
+
+  if (normalized.startsWith("---\n")) {
+    const end = normalized.indexOf("\n---\n", 4);
+    if (end !== -1) {
+      frontmatter = normalized.slice(4, end);
+      content = normalized.slice(end + 5).replace(/^\n+/, "");
+    }
+  }
+
+  const get = (key: string) => {
+    const match = frontmatter.match(new RegExp(`^${key}:\\s*(.*)$`, "m"));
+    return match ? unquote(match[1]) : "";
+  };
+
+  const faqs: { q: string; a: string }[] = [];
+  const faqPattern = /^\s*-\s*q:\s*(.+?)\s*\n\s*a:\s*(.+?)\s*$/gm;
+  let match: RegExpExecArray | null;
+  while ((match = faqPattern.exec(frontmatter)) !== null) {
+    faqs.push({ q: unquote(match[1]), a: unquote(match[2]) });
+  }
+
+  const fallbackName = (fileName.replace(/\.md$/i, "").trim() || "draft")
+    .replace(/[^a-zA-Z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+  const contentSnippet = content
+    .replace(/[#>*`_\-[\]()!]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+
+  return {
+    title: get("title") || fallbackName || "未命名草稿",
+    slug: get("slug") || fallbackName || `draft-${Date.now()}`,
+    category: get("category") || (targetType === "knowledge" ? "起号与风控" : "算法动态"),
+    date: get("date") || undefined,
+    summary: get("summary") || contentSnippet || "从本地 Markdown 文件导入",
+    readTime: get("readTime") || "4 分钟",
+    content,
+    datougeTake: get("datougeTake") || "",
+    faqs,
+    imagePrompt: "",
+    coverImage: get("coverImage") || undefined,
+  };
+}
+
+function KeyStatusCard({
+  icon,
+  title,
+  envName,
+  state,
+  model,
+  missingHint,
+}: {
+  icon: ReactNode;
+  title: string;
+  envName: string;
+  state: KeyState;
+  model?: string;
+  missingHint: string;
+}) {
+  const stateMeta: Record<KeyState, { badge: string; badgeClass: string; boxClass: string; text: string }> = {
+    loading: {
+      badge: "检测中",
+      badgeClass: "border-slate-500/30 bg-slate-500/10 text-slate-300",
+      boxClass: "border-slate-600/60 bg-slate-800/60 text-slate-300",
+      text: "正在读取服务端环境变量…",
+    },
+    ready: {
+      badge: "已配置",
+      badgeClass: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300",
+      boxClass: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+      text: `${model || "模型"} 已就绪，可直接调用`,
+    },
+    missing: {
+      badge: "未配置",
+      badgeClass: "border-amber-400/25 bg-amber-400/10 text-amber-300",
+      boxClass: "border-amber-400/20 bg-amber-400/10 text-amber-300",
+      text: `未配置，${missingHint}`,
+    },
+    error: {
+      badge: "未知",
+      badgeClass: "border-rose-400/25 bg-rose-400/10 text-rose-300",
+      boxClass: "border-rose-400/20 bg-rose-400/10 text-rose-300",
+      text: "状态读取失败，请刷新页面重试",
+    },
+  };
+  const meta = stateMeta[state];
+
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-700/60 bg-slate-950/35 p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${meta.boxClass}`}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-white">{title}</span>
+            <span className="font-mono text-[10px] text-slate-500">{envName}</span>
+          </div>
+          <p
+            className={`mt-1 text-[11px] leading-5 ${
+              state === "missing" ? "text-amber-200/80" : "text-slate-400"
+            }`}
+          >
+            {meta.text}
+          </p>
+        </div>
+      </div>
+      <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${meta.badgeClass}`}>
+        {meta.badge}
+      </span>
+    </div>
+  );
+}
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
-  const [targetType, setTargetType] = useState<"knowledge" | "news">("knowledge");
+  const [targetType, setTargetType] = useState<TargetType>("knowledge");
   const [sourceUrl, setSourceUrl] = useState("");
   const [rawText, setRawText] = useState("");
   const [withImage, setWithImage] = useState(true);
@@ -13,9 +197,84 @@ export default function AdminPage() {
   const [fetchingNews, setFetchingNews] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [msg, setMsg] = useState("");
+  const [msgTone, setMsgTone] = useState<MessageTone>("info");
   const [draft, setDraft] = useState<GeneratedArticleDraft | null>(null);
+  const [draftDemo, setDraftDemo] = useState(false);
+  const [keyStatus, setKeyStatus] = useState<KeyStatusResponse | null>(null);
+  const [keyStatusError, setKeyStatusError] = useState(false);
+  const [articles, setArticles] = useState<Record<TargetType, AdminArticle[]>>({
+    knowledge: [],
+    news: [],
+  });
+  const [articlesLoading, setArticlesLoading] = useState(true);
+  const [articlesError, setArticlesError] = useState("");
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+
+  const showMessage = (text: string, tone: MessageTone = "info") => {
+    setMsg(text);
+    setMsgTone(tone);
+  };
+
+  const requirePassword = () => {
+    if (password.trim()) return true;
+    showMessage("请先输入管理密码后再执行此操作。", "error");
+    return false;
+  };
+
+  const loadKeyStatus = async () => {
+    try {
+      const res = await fetch("/api/admin/status", { cache: "no-store" });
+      const data = (await res.json()) as KeyStatusResponse;
+      if (!res.ok) throw new Error("状态读取失败");
+      setKeyStatus(data);
+      setKeyStatusError(false);
+      if (!data.image.configured) setWithImage(false);
+    } catch {
+      setKeyStatusError(true);
+    }
+  };
+
+  const loadArticles = async () => {
+    setArticlesLoading(true);
+    setArticlesError("");
+    try {
+      const res = await fetch("/api/admin/articles", { cache: "no-store" });
+      const data = (await res.json()) as ArticlesResponse;
+      if (!res.ok) throw new Error("文章列表加载失败");
+      setArticles({
+        knowledge: Array.isArray(data.articles?.knowledge) ? data.articles.knowledge : [],
+        news: Array.isArray(data.articles?.news) ? data.articles.news : [],
+      });
+    } catch (e: unknown) {
+      setArticlesError(e instanceof Error ? e.message : "文章列表加载失败");
+    } finally {
+      setArticlesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadKeyStatus();
+    void loadArticles();
+  }, []);
+
+  const llmState: KeyState = keyStatusError
+    ? "error"
+    : keyStatus
+    ? keyStatus.llm.configured
+      ? "ready"
+      : "missing"
+    : "loading";
+  const imageState: KeyState = keyStatusError
+    ? "error"
+    : keyStatus
+    ? keyStatus.image.configured
+      ? "ready"
+      : "missing"
+    : "loading";
+  const imageUnavailable = keyStatus !== null && !keyStatus.image.configured;
 
   const handleAutoFetchNews = async () => {
+    if (!requirePassword()) return;
     setFetchingNews(true);
     setMsg("");
     try {
@@ -26,17 +285,25 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "自动抓取失败");
-      setMsg(
-        `海外热点扫描完成（匹配 ${data.scanned} 条），已自动 AI 打乱洗稿并发布 ${data.publishedCount} 篇新资讯到 /news！`
+      const scanned = Number(data.scanned || 0);
+      const publishedCount = Number(data.publishedCount || 0);
+      const intro = data.demoMode
+        ? "未配置 LLM_API_KEY，本次使用演示草稿模式。"
+        : "";
+      showMessage(
+        `${intro}海外热点扫描完成（匹配 ${scanned} 条），已发布 ${publishedCount} 篇资讯到 /news。`,
+        data.demoMode ? "info" : "success"
       );
+      await loadArticles();
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : "自动抓取失败");
+      showMessage(e instanceof Error ? e.message : "自动抓取失败", "error");
     } finally {
       setFetchingNews(false);
     }
   };
 
   const handleGenerate = async () => {
+    if (!requirePassword()) return;
     setLoading(true);
     setMsg("");
     try {
@@ -48,9 +315,15 @@ export default function AdminPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "生成失败");
       setDraft(data.draft);
-      setMsg("已彻底打乱原文并重构为 SEO / GEO 友好草稿，请预览微调后点击发布。");
+      setDraftDemo(Boolean(data.demoMode));
+      showMessage(
+        data.demoMode
+          ? "未配置 LLM_API_KEY：已返回演示草稿，可在预览区修改后发布。"
+          : "已重构为 SEO / GEO 友好草稿，请预览微调后点击发布。",
+        data.demoMode ? "info" : "success"
+      );
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : "生成失败");
+      showMessage(e instanceof Error ? e.message : "生成失败", "error");
     } finally {
       setLoading(false);
     }
@@ -58,6 +331,7 @@ export default function AdminPage() {
 
   const handlePublish = async () => {
     if (!draft) return;
+    if (!requirePassword()) return;
     setPublishing(true);
     setMsg("");
     try {
@@ -73,167 +347,432 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "发布失败");
-      setMsg(`发布成功！文章地址：${data.url}`);
+      showMessage(`发布成功！文章地址：${data.url}`, "success");
+      await loadArticles();
     } catch (e: unknown) {
-      setMsg(e instanceof Error ? e.message : "发布失败");
+      showMessage(e instanceof Error ? e.message : "发布失败", "error");
     } finally {
       setPublishing(false);
     }
   };
 
-  const handleMdUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMdUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    const text = await file.text();
-    const slug = file.name.replace(/\.md$/i, "");
-    setDraft({
-      title: slug,
-      slug,
-      category: targetType === "knowledge" ? "起号与风控" : "算法动态",
-      summary: "从本地 Markdown 文件导入",
-      readTime: "4 分钟",
-      content: text,
-      datougeTake: "",
-      faqs: [],
-      imagePrompt: "",
-    });
-    setMsg(`已载入本地 Markdown 文件：${file.name}，确认标题后点击发布即可上线。`);
+    try {
+      const text = await file.text();
+      if (!text.trim()) throw new Error("文件内容为空");
+      const nextDraft = parseMarkdownDraft(text, file.name, targetType);
+      setDraft(nextDraft);
+      setDraftDemo(false);
+      showMessage(
+        `已载入本地 Markdown 文件：${file.name}，已自动解析标题、摘要、分类等 frontmatter 字段。`,
+        "info"
+      );
+    } catch (err: unknown) {
+      showMessage(err instanceof Error ? err.message : "Markdown 文件读取失败", "error");
+    }
+  };
+
+  const handleDelete = async (type: TargetType, article: AdminArticle) => {
+    if (!requirePassword()) return;
+    const confirmed = window.confirm(`确认删除「${article.title}」？删除后将无法从前台访问。`);
+    if (!confirmed) return;
+    setDeletingKey(`${type}:${article.slug}`);
+    setMsg("");
+    try {
+      const res = await fetch("/api/admin/articles", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, targetType: type, slug: article.slug }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "删除失败");
+      showMessage(`已删除${type === "knowledge" ? "知识库" : "新闻"}文章「${article.title}」。`, "success");
+      await loadArticles();
+    } catch (e: unknown) {
+      showMessage(e instanceof Error ? e.message : "删除失败", "error");
+    } finally {
+      setDeletingKey(null);
+    }
   };
 
   return (
-    <div className="bg-velvet py-12">
-      <div className="mx-auto max-w-5xl space-y-6 px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-obsidian">内容发布与 AI 洗稿生图后台</h1>
-            <p className="mt-1 text-xs text-slate-600">
-              支持自动抓取海外 INS 热门新闻、粘贴链接/素材 AI 打乱洗稿生图，以及本地 .md 文件直接上传。
+    <div className="relative isolate min-h-screen overflow-hidden bg-obsidian py-10 text-white sm:py-14">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[540px] overflow-hidden">
+        <div className="hero-cobalt-glow absolute inset-0 opacity-70" />
+        <div className="hero-perspective-grid opacity-70" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
+        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <span className={SECTION_CLASS}>Content Studio</span>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              内容发布与 AI 洗稿生图后台
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              自动抓取海外 INS 热门新闻、链接 / 素材 AI 重构与生图，以及本地 .md 文件发布与文章管理。
             </p>
           </div>
-          <button
-            type="button"
-            disabled={fetchingNews}
-            onClick={handleAutoFetchNews}
-            className="rounded-xl bg-obsidian px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-cobalt disabled:opacity-60"
-          >
-            {fetchingNews ? "正在扫描海外热点并洗稿..." : "一键抓取海外热门 INS 新闻"}
-          </button>
-        </div>
-
-        <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs font-semibold text-obsidian">管理密码 *</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="默认 datouge2026（可在 .env 修改）"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-cobalt"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-obsidian">发布目标栏目</label>
-            <select
-              value={targetType}
-              onChange={(e) => setTargetType(e.target.value as "knowledge" | "news")}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-cobalt"
-            >
-              <option value="knowledge">实战知识库 (/knowledge)</option>
-              <option value="news">INS 行业新闻 (/news)</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-obsidian">或直接导入 .md 文件</label>
-            <input
-              type="file"
-              accept=".md"
-              onChange={handleMdUpload}
-              className="mt-1.5 block w-full text-xs text-slate-600"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
-          <div className="text-sm font-bold text-obsidian">AI 链接抓取 / 素材强制打乱重构</div>
-          <input
-            type="url"
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-            placeholder="粘贴外部文章链接（如 https://...），后端将自动抓取正文并打乱重写"
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-cobalt"
-          />
-          <textarea
-            rows={4}
-            value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
-            placeholder="或者直接粘贴原始文字素材 / 核心观点..."
-            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-cobalt"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-slate-700">
-              <input
-                type="checkbox"
-                checked={withImage}
-                onChange={(e) => setWithImage(e.target.checked)}
-              />
-              同时调用 AI 生成克制高级风封面配图
-            </label>
+          <div className="flex flex-col items-start gap-2 lg:items-end">
             <button
               type="button"
-              disabled={loading}
-              onClick={handleGenerate}
-              className="rounded-xl bg-cobalt px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              disabled={fetchingNews}
+              onClick={handleAutoFetchNews}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-cobalt px-5 py-2.5 text-xs font-semibold text-white shadow-[0_18px_40px_-20px_rgba(30,78,216,0.95)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "正在抓取并打乱重构..." : "一键 AI 洗稿 + 生图"}
+              <RefreshCw className={`h-3.5 w-3.5 ${fetchingNews ? "animate-spin" : ""}`} strokeWidth={2} />
+              {fetchingNews ? "正在扫描海外热点并洗稿…" : "一键抓取海外热门 INS 新闻"}
             </button>
+            <span className="text-[11px] text-slate-500">发布后写入 content/ 并立即刷新前台列表</span>
           </div>
-          {msg && <p className="text-xs font-medium text-cobalt">{msg}</p>}
-        </div>
+        </header>
+
+        {msg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs leading-6 ${MESSAGE_CLASS[msgTone]}`}
+          >
+            {msgTone === "error" ? (
+              <AlertTriangle className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.8} />
+            ) : msgTone === "success" ? (
+              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.8} />
+            ) : (
+              <Sparkles className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.8} />
+            )}
+            <span>{msg}</span>
+          </div>
+        )}
+
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-200">API 能力状态</h2>
+            <span className="text-[11px] text-slate-500">修改 .env 后需重启服务生效</span>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <KeyStatusCard
+              icon={<Sparkles className="h-4 w-4" strokeWidth={1.8} />}
+              title="AI 洗稿"
+              envName="LLM_API_KEY"
+              state={llmState}
+              model={keyStatus?.llm.model}
+              missingHint="生成时会返回演示草稿"
+            />
+            <KeyStatusCard
+              icon={<ImageIcon className="h-4 w-4" strokeWidth={1.8} />}
+              title="封面生图"
+              envName="IMAGE_API_KEY"
+              state={imageState}
+              model={keyStatus?.image.model}
+              missingHint="此次不会生成封面图"
+            />
+          </div>
+        </section>
+
+        <section className="workbench-card workbench-card--dark rounded-2xl border border-slate-700/70 bg-[#111925] p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700/50 pb-4">
+            <div>
+              <span className={SECTION_CLASS}>01 / Compose</span>
+              <h2 className="mt-2 text-lg font-bold text-white">内容导入与 AI 创作</h2>
+            </div>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-slate-400">
+              支持 .md 导入
+            </span>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className={LABEL_CLASS} htmlFor="admin-password">
+                管理密码 *
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                placeholder="请输入管理密码"
+                className={`mt-1.5 ${INPUT_CLASS}`}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS} htmlFor="admin-target">
+                发布目标栏目
+              </label>
+              <select
+                id="admin-target"
+                value={targetType}
+                onChange={(e) => setTargetType(e.target.value as TargetType)}
+                className={`mt-1.5 appearance-none ${INPUT_CLASS}`}
+              >
+                <option value="knowledge">实战知识库 (/knowledge)</option>
+                <option value="news">INS 行业新闻 (/news)</option>
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLASS} htmlFor="admin-md-file">
+                或直接导入 .md 文件
+              </label>
+              <input
+                id="admin-md-file"
+                type="file"
+                accept=".md,text/markdown"
+                onChange={handleMdUpload}
+                className="mt-1.5 block w-full cursor-pointer rounded-xl border border-slate-700/80 bg-slate-950/60 text-xs text-slate-400 file:mr-3 file:rounded-lg file:border-0 file:bg-cobalt/20 file:px-3 file:py-2.5 file:text-xs file:font-semibold file:text-blue-200 hover:file:bg-cobalt/30"
+              />
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-[1.25rem] border border-slate-700/60 bg-slate-950/35 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                  <Sparkles className="h-4 w-4 text-blue-300" strokeWidth={1.8} />
+                  AI 链接抓取 / 素材强制打乱重构
+                </div>
+                <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                  没有 API Key 也能生成演示草稿；配置 Key 后自动升级为真实 AI 洗稿与封面生图。
+                </p>
+              </div>
+              {llmState === "missing" && (
+                <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
+                  演示模式
+                </span>
+              )}
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <input
+                type="url"
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="粘贴外部文章链接（如 https://...），后端将自动抓取正文并打乱重写"
+                className={INPUT_CLASS}
+              />
+              <textarea
+                rows={4}
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+                placeholder="或者直接粘贴原始文字素材 / 核心观点..."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <label className="flex items-center gap-2 text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={withImage}
+                    disabled={imageUnavailable}
+                    onChange={(e) => setWithImage(e.target.checked)}
+                    className="h-4 w-4 accent-cobalt disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                  同时调用 AI 生成克制高级风封面配图
+                </label>
+                {keyStatus?.image.configured === false && (
+                  <p className="mt-1 text-[11px] text-amber-300/80">
+                    IMAGE_API_KEY 未配置，已自动关闭生图
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleGenerate}
+                className="inline-flex items-center gap-2 rounded-xl bg-cobalt px-6 py-2.5 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Sparkles className="h-4 w-4" strokeWidth={1.8} />
+                {loading ? "正在抓取并打乱重构..." : "一键 AI 洗稿 + 生图"}
+              </button>
+            </div>
+          </div>
+        </section>
 
         {draft && (
-          <div className="space-y-4 rounded-2xl border border-cobalt/30 bg-white p-6">
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-obsidian">草稿预览与微调</div>
+          <section className="workbench-card workbench-card--dark rounded-2xl border border-cobalt/30 bg-[#111925] p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span className={SECTION_CLASS}>02 / Draft</span>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-bold text-white">草稿预览与微调</h2>
+                  {draftDemo && (
+                    <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-300">
+                      演示草稿
+                    </span>
+                  )}
+                </div>
+              </div>
               <button
                 type="button"
                 disabled={publishing}
                 onClick={handlePublish}
-                className="rounded-xl bg-obsidian px-6 py-2 text-sm font-semibold text-white hover:bg-cobalt disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-cobalt px-6 py-2.5 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.8} />
                 {publishing ? "发布中..." : "确认发布上线"}
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+
+            <div className="mt-5 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  value={draft.title}
+                  onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="SEO 标题"
+                />
+                <input
+                  value={draft.slug}
+                  onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
+                  className={`${INPUT_CLASS} font-mono`}
+                  placeholder="URL Slug"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  value={draft.category}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="分类"
+                />
+                <input
+                  value={draft.readTime}
+                  onChange={(e) => setDraft({ ...draft, readTime: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="阅读时长"
+                />
+              </div>
               <input
-                value={draft.title}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold"
-                placeholder="SEO 标题"
+                value={draft.summary}
+                onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
+                className={INPUT_CLASS}
+                placeholder="省流摘要"
               />
-              <input
-                value={draft.slug}
-                onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
-                className="rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm"
-                placeholder="URL Slug"
+              {draft.coverImage && (
+                <img
+                  src={draft.coverImage}
+                  alt="AI Cover"
+                  className="max-h-56 rounded-xl border border-slate-700 object-cover"
+                />
+              )}
+              <textarea
+                rows={12}
+                value={draft.content}
+                onChange={(e) => setDraft({ ...draft, content: e.target.value })}
+                className={`${INPUT_CLASS} font-mono text-xs leading-relaxed`}
               />
             </div>
-            <input
-              value={draft.summary}
-              onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
-              placeholder="省流摘要"
-            />
-            {draft.coverImage && (
-              <img src={draft.coverImage} alt="AI Cover" className="max-h-56 rounded-xl border object-cover" />
-            )}
-            <textarea
-              rows={12}
-              value={draft.content}
-              onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 p-4 font-mono text-xs leading-relaxed"
-            />
-          </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>将发布到 /{targetType}</span>
+              {draft.date && <span>发布日期 {draft.date}</span>}
+            </div>
+          </section>
         )}
+
+        <section className="workbench-card workbench-card--dark rounded-2xl border border-slate-700/70 bg-[#111925] p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/50 pb-4">
+            <div>
+              <span className={SECTION_CLASS}>03 / Library</span>
+              <h2 className="mt-2 text-lg font-bold text-white">已发布文章列表</h2>
+              <p className="mt-1 text-[11px] text-slate-500">
+                当前共 {articles.knowledge.length + articles.news.length} 篇文章，可查看或删除。
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadArticles()}
+              disabled={articlesLoading}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:border-cobalt/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${articlesLoading ? "animate-spin" : ""}`} strokeWidth={1.8} />
+              刷新列表
+            </button>
+          </div>
+
+          {articlesError && (
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-200">
+              <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.8} />
+              {articlesError}
+            </div>
+          )}
+
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+            {(["knowledge", "news"] as const).map((type) => (
+              <div key={type} className="rounded-2xl border border-slate-700/60 bg-slate-950/35 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-white">
+                      {type === "knowledge" ? "实战知识库" : "INS 行业新闻"}
+                    </h3>
+                    <span className="rounded-full bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+                      {articles[type].length}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-slate-500">/{type}</span>
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  {articlesLoading && articles[type].length === 0 && (
+                    <p className="rounded-lg border border-dashed border-slate-700/60 p-4 text-xs text-slate-500">
+                      正在加载文章列表…
+                    </p>
+                  )}
+                  {!articlesLoading && articles[type].length === 0 && (
+                    <p className="rounded-lg border border-dashed border-slate-700/60 p-4 text-xs text-slate-500">
+                      暂无已发布文章
+                    </p>
+                  )}
+                  {articles[type].map((article) => {
+                    const deleteKey = `${type}:${article.slug}`;
+                    return (
+                      <div
+                        key={article.slug}
+                        className="rounded-xl border border-slate-700/60 bg-slate-900/35 p-3 transition hover:border-slate-600"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                              <span className="tabular-nums">{article.date}</span>
+                              <span>·</span>
+                              <span>{article.category}</span>
+                            </div>
+                            <div className="mt-1 line-clamp-2 text-sm font-medium leading-6 text-slate-100">
+                              {article.title}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <Link
+                              href={`/${type}/${article.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-600/70 bg-slate-950/40 px-2.5 py-1.5 text-[11px] text-slate-300 transition hover:border-cobalt hover:text-white"
+                            >
+                              <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
+                              查看
+                            </Link>
+                            <button
+                              type="button"
+                              disabled={deletingKey === deleteKey}
+                              onClick={() => void handleDelete(type, article)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-400/20 bg-rose-400/10 px-2.5 py-1.5 text-[11px] text-rose-300 transition hover:border-rose-400/40 hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3 w-3" strokeWidth={1.8} />
+                              {deletingKey === deleteKey ? "删除中" : "删除"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

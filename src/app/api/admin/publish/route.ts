@@ -21,6 +21,7 @@ export async function POST(req: Request) {
         slug: String(body.slug || `post-${Date.now()}`),
         title: String(body.title),
         category: String(body.category || (targetType === "knowledge" ? "起号与风控" : "算法动态")),
+        date: body.date ? String(body.date) : undefined,
         summary: String(body.summary || ""),
         readTime: String(body.readTime || "4 分钟"),
         coverImage: body.coverImage ? String(body.coverImage) : undefined,

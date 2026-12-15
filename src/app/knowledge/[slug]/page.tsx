@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getArticleBySlug } from "@/lib/content";
 import ArticleReader from "@/components/ArticleReader";
+import {
+  buildArticleJsonLd,
+  buildFaqJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -19,21 +24,37 @@ export default function KnowledgeDetailPage({ params }: { params: { slug: string
   const article = getArticleBySlug("knowledge", params.slug);
   if (!article) notFound();
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
+  const articleJsonLd = buildArticleJsonLd({
+    type: "knowledge",
+    slug: article.slug,
+    title: article.title,
     description: article.summary,
-    datePublished: article.date,
-    author: { "@type": "Person", name: "大头哥讲ins" },
-  };
+    date: article.date,
+    category: article.category,
+    coverImage: article.coverImage,
+  });
+  const faqJsonLd =
+    article.faqs && article.faqs.length > 0
+      ? buildFaqJsonLd({
+          type: "knowledge",
+          slug: article.slug,
+          title: article.title,
+          faqs: article.faqs,
+        })
+      : null;
 
   return (
     <article className="bg-white py-14">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
       />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+        />
+      )}
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Link href="/knowledge" className="text-xs font-medium text-cobalt hover:underline">
           ← 返回实战知识库

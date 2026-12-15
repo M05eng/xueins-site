@@ -111,3 +111,12 @@ export function saveArticle(
   fs.writeFileSync(path.join(dir, `${safeSlug}.md`), md, "utf-8");
   return safeSlug;
 }
+
+export function deleteArticle(type: ContentType, slug: string): boolean {
+  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
+  if (!safeSlug) return false;
+  const filePath = path.join(getDir(type), `${safeSlug}.md`);
+  if (!fs.existsSync(filePath)) return false;
+  fs.unlinkSync(filePath);
+  return true;
+}

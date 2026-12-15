@@ -2,6 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getArticleBySlug } from "@/lib/content";
 import ArticleReader from "@/components/ArticleReader";
+import {
+  buildArticleJsonLd,
+  buildFaqJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +14,37 @@ export default function NewsDetailPage({ params }: { params: { slug: string } })
   const article = getArticleBySlug("news", params.slug);
   if (!article) notFound();
 
+  const articleJsonLd = buildArticleJsonLd({
+    type: "news",
+    slug: article.slug,
+    title: article.title,
+    description: article.summary,
+    date: article.date,
+    category: article.category,
+    coverImage: article.coverImage,
+  });
+  const faqJsonLd =
+    article.faqs && article.faqs.length > 0
+      ? buildFaqJsonLd({
+          type: "news",
+          slug: article.slug,
+          title: article.title,
+          faqs: article.faqs,
+        })
+      : null;
+
   return (
     <article className="bg-white py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
+      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+        />
+      )}
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Link href="/news" className="text-xs font-medium text-cobalt hover:underline">
           ← 返回 INS 行业新闻

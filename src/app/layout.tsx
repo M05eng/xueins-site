@@ -3,17 +3,27 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ReadingProgress from "@/components/ReadingProgress";
+import {
+  SITE_DESCRIPTION,
+  SITE_URL,
+  serializeJsonLd,
+  siteStructuredData,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "大头哥讲ins：Instagram 自然流实战手册 | xueins.com",
-  description:
-    "面向外贸工厂、跨境电商与个人创业者。不讲虚理论，不承诺一夜爆粉。这里有持续更新的一线起号、养号与 Reels 运营笔记，以及免费的账号与网络环境自检工具。",
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
       <body className="flex min-h-screen flex-col">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(siteStructuredData) }}
+        />
         <ReadingProgress />
         <Navbar />
         <main className="flex-1">{children}</main>

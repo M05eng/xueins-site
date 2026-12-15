@@ -31,7 +31,11 @@ export async function POST(req: Request) {
     revalidatePath("/");
     revalidatePath("/news");
 
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({
+      ok: true,
+      ...result,
+      demoMode: !process.env.LLM_API_KEY?.trim(),
+    });
   } catch (e: unknown) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "自动抓取失败" },

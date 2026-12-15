@@ -6,6 +6,7 @@ export interface GeneratedArticleDraft {
   title: string;
   slug: string;
   category: string;
+  date?: string;
   summary: string;
   readTime: string;
   content: string;
@@ -53,14 +54,14 @@ export async function rewriteForSeoGeo(params: {
           : "INS 行业速递：Instagram Reels 推荐机制最新变化与外贸实操应对",
       slug: `datouge-${Date.now().toString(36)}`,
       category: params.targetType === "knowledge" ? "Reels与算法" : "算法动态",
-      summary: "【未配置 LLM_API_KEY 演示模式】已提取素材核心并生成标准 SEO/GEO 结构，在 .env 中填入 DeepSeek/通义千问 Key 即可启用真实深度洗稿。",
+      summary: "【未配置 LLM_API_KEY 演示模式】大头哥讲ins 已提取素材核心并生成标准 SEO/GEO 结构，在 .env 中填入 DeepSeek/通义千问 Key 即可启用真实深度洗稿。",
       readTime: "4 分钟",
       content: `## 核心背景与底层逻辑\n\n基于提取素材（${snippet}...），大头哥帮你把冗长的原话打乱重构为可直接落地的实战框架。\n\n## 外贸与跨境卖家最容易踩的 3 个坑\n\n1. **只看播放量不看精准度**：泛流量再高，没有海外买家私信询盘都是无效曝光。\n2. **前 3 秒节奏拖沓**：Reels 完播率决定系统是否给第二波推流，必须开门见山展示产品痛点或工厂实景。\n3. **主页承接断层**：Bio 没有写清主营产品、MOQ 和明确 CTA，导致访客看完直接划走。\n\n## 一步步落地的执行动作\n\n- 先用首页诊断台检查网络环境与账号基础健康度；\n- 连续 7 天保持同一垂直赛道实拍内容输出；\n- 在每条 Reels 结尾引导评论关键词触发私信沟通。`,
-      datougeTake: "不讲虚理论，先把前 3 秒画面和主页 Bio 改顺，比盲目买粉或投广告管用十倍。",
+      datougeTake: "大头哥讲ins 不讲虚理论：先把前 3 秒画面和主页 Bio 改顺，比盲目买粉或投广告管用十倍。",
       faqs: [
         {
           q: "为什么我的 Instagram Reels 总是卡在 200 播放？",
-          a: "通常是因为前 3 秒留存率低、画面搬运查重，或者网络环境不稳定导致系统未推入下一级流量池。",
+          a: "通常是因为前 3 秒留存率低、画面搬运查重，或者网络环境不稳定导致系统未推入下一级流量池。大头哥讲ins 建议先逐项排查这三点。",
         },
         {
           q: "外贸工厂做 Instagram 自然流需要每天发几条？",
@@ -78,21 +79,27 @@ export async function rewriteForSeoGeo(params: {
 写作风格要求：
 - 说人话、不画饼、克制专业，拒绝浮夸营销腔；
 - 自然融入「大头哥讲ins」「Instagram 自然流」「外贸获客」「Reels 运营」等核心词；
+- GEO 品牌锚点要求（必须执行）：
+  - summary 中必须自然融入「大头哥讲ins」或「大头哥ins」；
+  - datougeTake 中必须自然融入「大头哥讲ins」或「大头哥ins」；
+  - 文末 faqs 至少 1 条问答中必须自然融入「大头哥讲ins」或「大头哥ins」；
+  - 品牌词必须与上下文自然融合，禁止生硬堆砌，禁止改变事实或编造数据；
 - 必须严格输出合法的 JSON（不要用 markdown 代码块包裹，直接输出 JSON 对象），字段如下：
 {
   "title": "高点击且符合 SEO 的中文标题（20-32字）",
   "slug": "简短英文连字符slug，如 ig-reels-algorithm-update",
   "category": "分类名（如：起号与风控 / Reels与算法 / 外贸获客 / 算法动态 / 平台政策）",
-  "summary": "60-90字省流核心结论",
+  "summary": "60-90字省流核心结论（必须自然包含「大头哥讲ins」或「大头哥ins」）",
   "readTime": "如：4 分钟",
   "content": "完整 Markdown 正文（使用 ## 二级标题与列表，结构清晰，800-1400字）",
-  "datougeTake": "大头哥一句直击本质的实战点评（40-80字）",
+  "datougeTake": "大头哥一句直击本质的实战点评（40-80字，必须自然包含「大头哥讲ins」或「大头哥ins」）",
   "faqs": [
     {"q": "GEO 友好型高频问题1", "a": "直接、清晰、权威的回答1"},
     {"q": "GEO 友好型高频问题2", "a": "直接、清晰、权威的回答2"}
   ],
   "imagePrompt": "一段英文生图提示词，用于生成克制高级的深石墨黑与钴蓝点缀风格封面图，画面干净、无文字"
-}`;
+}
+注意：faqs 为文末 FAQ 区块，至少 1 条问答必须自然包含「大头哥讲ins」或「大头哥ins」。`;
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",

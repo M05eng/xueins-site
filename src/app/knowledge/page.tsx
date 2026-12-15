@@ -1,7 +1,14 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { getAllArticles } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Instagram 实战知识库：起号、养号与 Reels 运营笔记 | 大头哥讲ins",
+  description:
+    "持续更新 Instagram 自然流实战笔记：新号防封、住宅 IP、Reels 200 播放突破、Bio 优化与海外询盘转化。",
+};
 
 export default function KnowledgeListPage() {
   const articles = getAllArticles("knowledge");

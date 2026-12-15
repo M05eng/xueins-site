@@ -25,6 +25,15 @@ const HOOK_TEMPLATES: Record<string, string[]> = {
 export default function ToolsPage() {
   const [niche, setNiche] = useState("外贸工厂");
   const [copied, setCopied] = useState<string | null>(null);
+  const [productName, setProductName] = useState("");
+  const [painPoint, setPainPoint] = useState("");
+
+  const resolveHook = (template: string) =>
+    template
+      .split("[Product]")
+      .join(productName.trim() || "[Product]")
+      .split("[Pain Point]")
+      .join(painPoint.trim() || "[Pain Point]");
 
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -71,22 +80,61 @@ export default function ToolsPage() {
             </div>
           </div>
 
+          <div className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="block text-xs font-semibold text-obsidian">
+                你的产品英文名（替换 [Product]）
+              </span>
+              <input
+                type="text"
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="例如：silicone kitchen mat"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition placeholder:text-slate-400 focus:border-cobalt"
+              />
+            </label>
+            <label className="block">
+              <span className="block text-xs font-semibold text-obsidian">
+                核心痛点英文（替换 [Pain Point]）
+              </span>
+              <input
+                type="text"
+                value={painPoint}
+                onChange={(e) => setPainPoint(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="例如：stubborn oil stains"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition placeholder:text-slate-400 focus:border-cobalt"
+              />
+            </label>
+            <p className="text-[11px] leading-5 text-slate-500 sm:col-span-2">
+              两个输入都是可选项；留空时保留 [Product] 和 [Pain Point] 占位符。输入内容会实时替换下方钩子。
+            </p>
+          </div>
+
           <div className="mt-6 space-y-3">
-            {HOOK_TEMPLATES[niche].map((hook) => (
-              <div
-                key={hook}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:flex-row sm:items-center"
-              >
-                <p className="font-mono text-xs leading-relaxed text-obsidian sm:text-sm">{hook}</p>
-                <button
-                  type="button"
-                  onClick={() => copyText(hook)}
-                  className="shrink-0 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-obsidian hover:border-cobalt hover:text-cobalt"
+            {HOOK_TEMPLATES[niche].map((hook) => {
+              const resolvedHook = resolveHook(hook);
+              return (
+                <div
+                  key={hook}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:flex-row sm:items-center"
                 >
-                  {copied === hook ? "已复制" : "一键复制"}
-                </button>
-              </div>
-            ))}
+                  <p className="font-mono text-xs leading-relaxed text-obsidian sm:text-sm">
+                    {resolvedHook}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => copyText(resolvedHook)}
+                    className="shrink-0 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-obsidian hover:border-cobalt hover:text-cobalt"
+                  >
+                    {copied === resolvedHook ? "已复制" : "一键复制"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
 

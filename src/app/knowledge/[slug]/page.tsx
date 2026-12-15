@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { getArticleBySlug } from "@/lib/content";
+import ArticleReader from "@/components/ArticleReader";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const article = getArticleBySlug("knowledge", params.slug);
+  if (!article) return { title: "文章未找到 | 大头哥讲ins" };
+  return {
+    title: `${article.title} | 大头哥讲ins`,
+    description: article.summary,
+  };
+}
+
+export default function KnowledgeDetailPage({ params }: { params: { slug: string } }) {
+  const article = getArticleBySlug("knowledge", params.slug);
+  if (!article) notFound();
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: article.summary,
+    datePublished: article.date,
+    author: { "@type": "Person", name: "大头哥讲ins" },
+  };
+
+  return (
+    <article className="bg-white py-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <Link href="/knowledge" className="text-xs font-medium text-cobalt hover:underline">
+          ← 返回实战知识库
+        </Link>
+
+        <div className="mt-6 flex items-center gap-3 text-xs text-slate-500">
+          <span className="rounded bg-velvet px-2.5 py-1 font-medium text-obsidian">
+            {article.category}
+          </span>
+          <span className="tabular-nums">{article.date}</span>
+          <span>预计阅读 {article.readTime}</span>
+        </div>
+
+        <h1 className="mt-4 text-2xl font-bold leading-tight text-obsidian sm:text-3xl">
+          {article.title}
+        </h1>
+
+        <div className="mt-6 rounded-xl border-l-4 border-cobalt bg-velvet p-4 text-sm leading-relaxed text-slate-700">
+          <span className="font-semibold text-obsidian">省流结论：</span>
+          {article.summary}
+        </div>
+
+        {article.coverImage && (
+          <img
+            src={article.coverImage}
+            alt={article.title}
+            className="mt-6 w-full rounded-2xl border border-slate-200 object-cover"
+          />
+        )}
+
+        <ArticleReader html={article.html} faqs={article.faqs} />
+      </div>
+    </article>
+  );
+}

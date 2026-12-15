@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-feature-settings: "tnum" on, "lnum" on;
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: #ffffff;
+    color: #0d1117;
+    font-family: "Inter", "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background-color: rgba(30, 78, 216, 0.16);
+  }
+  :where(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid rgba(30, 78, 216, 0.42);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hero architectural backdrop */
+.hero-cobalt-glow {
+  background: radial-gradient(
+    68% 58% at 50% 0%,
+    rgba(30, 78, 216, 0.22) 0%,
+    rgba(30, 78, 216, 0.08) 34%,
+    rgba(30, 78, 216, 0) 72%
+  );
+}
+
+.hero-perspective-grid {
+  position: absolute;
+  inset: -18% -22% 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 76px 76px;
+  transform: perspective(820px) rotateX(60deg) translateY(-4%);
+  transform-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 56%, transparent 92%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 56%, transparent 92%);
+  pointer-events: none;
+}
+
+/* Diagnostic workbench surface */
+.workbench-card {
+  position: relative;
+  background-clip: padding-box;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 32px 80px -48px rgba(15, 23, 42, 0.3),
+    0 18px 44px -28px rgba(30, 78, 216, 0.18);
+}
+
+.workbench-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(30, 78, 216, 0.16) 38%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.workbench-card--dark {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 48px 110px -52px rgba(0, 0, 0, 0.86),
+    0 26px 72px -38px rgba(30, 78, 216, 0.46);
+}
+
+.workbench-card--dark::before {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(30, 78, 216, 0.28) 36%,
+    rgba(255, 255, 255, 0) 72%
+  );
+}
+
+@keyframes panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-reveal {
+  animation: panel-reveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prose-datouge {
+  line-height: 1.85;
+}
+
+.prose-datouge > :first-child {
+  margin-top: 0;
+}
+
+.prose-datouge h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0d1117;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 6rem;
+}
+.prose-datouge h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0d1117;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+  scroll-margin-top: 6rem;
+}
+.prose-datouge p {
+  line-height: 1.85;
+  color: #334155;
+  margin-bottom: 1.15rem;
+  text-wrap: pretty;
+}
+.prose-datouge ul, .prose-datouge ol {
+  margin-bottom: 1.25rem;
+  padding-left: 1.25rem;
+  color: #334155;
+  line-height: 1.85;
+}
+.prose-datouge ul {
+  list-style: disc;
+}
+.prose-datouge ol {
+  list-style: decimal;
+}
+.prose-datouge li::marker {
+  color: #94a3b8;
+}
+.prose-datouge li {
+  margin-bottom: 0.45rem;
+}
+.prose-datouge blockquote {
+  margin: 1.5rem 0;
+  border-left: 3px solid #1e4ed8;
+  background: #f6f7f9;
+  padding: 1rem 1.25rem;
+  color: #334155;
+  line-height: 1.85;
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+.prose-datouge a {
+  color: #1e4ed8;
+  text-decoration: underline;
+  text-decoration-color: rgba(30, 78, 216, 0.3);
+  text-underline-offset: 3px;
+}
+.prose-datouge img {
+  margin: 1.75rem 0;
+  width: 100%;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+}
+.prose-datouge code {
+  border-radius: 0.4rem;
+  background: #f1f5f9;
+  padding: 0.12rem 0.38rem;
+  color: #1e4ed8;
+  font-size: 0.9em;
+}
+.prose-datouge hr {
+  margin: 2rem 0;
+  border-color: #e2e8f0;
+}
+.prose-datouge strong {
+  color: #0d1117;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-reveal {
+    animation: none;
+  }
+}

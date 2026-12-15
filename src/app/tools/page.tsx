@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import DiagnosticWorkbench from "@/components/DiagnosticWorkbench";
+
+const HOOK_TEMPLATES: Record<string, string[]> = {
+  外贸工厂: [
+    "Stop overpaying middlemen — here is how our factory tests [Product] before shipping.",
+    "POV: You ordered 500 units of [Product] directly from a source factory in China.",
+    "Why 80% of [Product] break within 3 months (and how we fixed it on our production line).",
+  ],
+  跨境电商: [
+    "3 things I wish I knew before buying a [Product] online.",
+    "Don't buy [Product] until you see this side-by-side durability test.",
+    "How this simple [Product] solved my daily [Pain Point] in 10 seconds.",
+  ],
+  个人IP与服务: [
+    "Most beginners waste 3 months on Instagram doing this one mistake...",
+    "Here is the exact 3-step checklist we used to break out of 200 views.",
+    "Stop chasing viral audio — do this instead if you want real B2B inquiries.",
+  ],
+};
+
+export default function ToolsPage() {
+  const [niche, setNiche] = useState("外贸工厂");
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const copyText = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(text);
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  return (
+    <div className="bg-velvet py-14">
+      <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-obsidian">诊断工具台</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            跨境网络环境合规评估、IG 账号深度诊断与免费 Reels 黄金 3 秒钩子生成器。
+          </p>
+        </div>
+
+        <DiagnosticWorkbench />
+
+        {/* Free Reels 3-Second Hook Generator */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-cobalt">
+                完全免费 · 不限次数
+              </span>
+              <h2 className="mt-2 text-xl font-bold text-obsidian">Reels 黄金 3 秒开头钩子生成器</h2>
+            </div>
+            <div className="flex gap-2">
+              {Object.keys(HOOK_TEMPLATES).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setNiche(k)}
+                  className={`rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+                    niche === k
+                      ? "bg-obsidian text-white"
+                      : "border border-slate-200 bg-velvet text-slate-700 hover:border-cobalt"
+                  }`}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {HOOK_TEMPLATES[niche].map((hook) => (
+              <div
+                key={hook}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:flex-row sm:items-center"
+              >
+                <p className="font-mono text-xs leading-relaxed text-obsidian sm:text-sm">{hook}</p>
+                <button
+                  type="button"
+                  onClick={() => copyText(hook)}
+                  className="shrink-0 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-obsidian hover:border-cobalt hover:text-cobalt"
+                >
+                  {copied === hook ? "已复制" : "一键复制"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Subtle Deep Entry to Appeal Page */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-xs text-slate-600">
+          <span>账号已遇到 180 天暂停、停用、被盗或 BM 受限等异常情况？</span>
+          <Link href="/support/appeal" className="font-semibold text-cobalt hover:underline">
+            查看账号异常申诉与救援支持 →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

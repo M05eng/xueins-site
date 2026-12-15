@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getArticleBySlug } from "@/lib/content";
+import ArticleReader from "@/components/ArticleReader";
+
+export const dynamic = "force-dynamic";
+
+export default function NewsDetailPage({ params }: { params: { slug: string } }) {
+  const article = getArticleBySlug("news", params.slug);
+  if (!article) notFound();
+
+  return (
+    <article className="bg-white py-14">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <Link href="/news" className="text-xs font-medium text-cobalt hover:underline">
+          ← 返回 INS 行业新闻
+        </Link>
+        <div className="mt-6 flex items-center gap-3 text-xs text-slate-500">
+          <span className="font-semibold text-cobalt">{article.category}</span>
+          <span className="tabular-nums">{article.date}</span>
+          {article.sourceNote && <span>{article.sourceNote}</span>}
+        </div>
+        <h1 className="mt-4 text-2xl font-bold text-obsidian sm:text-3xl">{article.title}</h1>
+
+        {article.datougeTake && (
+          <div className="mt-6 rounded-xl border-l-4 border-cobalt bg-blue-50/70 p-4 text-sm leading-relaxed text-obsidian">
+            <div className="text-xs font-bold text-cobalt">大头哥实战解读</div>
+            <p className="mt-1">{article.datougeTake}</p>
+          </div>
+        )}
+
+        <ArticleReader html={article.html} faqs={article.faqs} />
+      </div>
+    </article>
+  );
+}

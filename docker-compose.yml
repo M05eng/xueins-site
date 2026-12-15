@@ -1,0 +1,14 @@
+version: "3.8"
+services:
+  xueins-site:
+    build: .
+    container_name: xueins-site
+    restart: always
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./content:/app/content
+      - ./data:/app/data
+      - ./public/uploads:/app/public/uploads

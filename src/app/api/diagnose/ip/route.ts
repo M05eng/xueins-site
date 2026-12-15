@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { assessIpEnvironment } from "@/lib/ip";
+import { getCurrentUser } from "@/lib/auth";
+import { getClientIp, getIpQuotaStatus, consumeIpQuota } from "@/lib/quota";
+
+export async function POST(req: Request) {
+  try {
+    const user = getCurrentUser();
+    const clientIp = getClientIp(req);
+    const status = getIpQuotaStatus(clientIp);
+
+    if (!user && status.remaining <= 0) {
+      return NextResponse.json(
+        {
+          code: "QUOTA_EXCEEDED",
+          error: "当前 IP 今日 5 次免费检测额度已用完，请免费登录/注册后继续检测。",
+          quota: status,
+        },
+        { status: 429 }
+      );
+    }
+
+    const { ip } = await req.json();
+    if (!ip || typeof ip !== "string" || ip.trim().length < 7) {
+      return NextResponse.json({ error: "请输入有效的 IP 地址（如 73.162.44.18）" }, { status: 400 });
+    }
+
+    const result = await assessIpEnvironment(ip);
+    const updatedQuota = user ? status : consumeIpQuota(clientIp);
+    return NextResponse.json({ ...result, quota: updatedQuota });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : "评估失败";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}

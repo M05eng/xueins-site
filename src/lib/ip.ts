@@ -1000,6 +1000,6 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
     },
     recommendations,
     disclaimer:
-      "合规说明：本工具基于 IPQC（ipqc.cc，参考 ipqc-toolkit 方法论）的真住宅四关、纯净度与黑名单结果，并结合 ProxyCheck.io、AbuseIPDB、IPQualityScore、IPinfo / ip-api 等公开网络信誉数据交叉评估；仅保留跨境运营最高优先级的风控、代理/机房识别与综合纯净度结果，不提供代理服务，也不保证平台放行。",
+      "池子校对仅限于 ins 安全权重分析，不能代表 Meta 的数据库，并且池子如果有一个段送中，会影响整个 IP 的送中。",
   };
 }

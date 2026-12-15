@@ -46,7 +46,17 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} 大头哥讲ins · xueins.com · 保留所有权利
+        <div>© {new Date().getFullYear()} 大头哥讲ins · xueins.com · 保留所有权利</div>
+        <div className="mt-2">
+          <a
+            href="https://beian.miit.gov.cn/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-slate-300"
+          >
+            粤ICP备2025410929号
+          </a>
+        </div>
       </div>
     </footer>
   );

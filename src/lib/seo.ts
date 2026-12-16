@@ -4,7 +4,7 @@ export const SITE_URL = (
 
 export const SITE_NAME = "大头哥讲ins";
 export const SITE_ALIASES = ["大头哥ins", "12点上线大头哥"];
-export const CONTACT_EMAIL = "lixiaomeng05@gmail.com";
+export const CONTACT_EMAIL = "xiaommu05@gmail.com";
 export const SITE_DESCRIPTION =
   "面向外贸工厂、跨境电商与个人创业者。不讲虚理论，不承诺一夜爆粉。这里有持续更新的一线起号、养号与 Reels 运营笔记，以及免费的账号与网络环境自检工具。";
 

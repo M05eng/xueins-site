@@ -40,37 +40,12 @@ export async function rewriteForSeoGeo(params: {
   sourceUrl?: string;
   targetType: "knowledge" | "news";
 }): Promise<GeneratedArticleDraft> {
-  const apiKey = process.env.LLM_API_KEY;
+  const apiKey = process.env.LLM_API_KEY?.trim();
   const baseUrl = (process.env.LLM_BASE_URL || "https://api.deepseek.com/v1").replace(/\/$/, "");
   const model = process.env.LLM_MODEL || "deepseek-chat";
 
   if (!apiKey) {
-    // Deterministic preview fallback when LLM_API_KEY is not yet configured
-    const snippet = params.rawText.replace(/\s+/g, " ").slice(0, 120);
-    return {
-      title:
-        params.targetType === "knowledge"
-          ? "Instagram 自然流破局：如何解决新号 200 播放与精准获客卡点"
-          : "INS 行业速递：Instagram Reels 推荐机制最新变化与外贸实操应对",
-      slug: `datouge-${Date.now().toString(36)}`,
-      category: params.targetType === "knowledge" ? "Reels与算法" : "算法动态",
-      summary: "【未配置 LLM_API_KEY 演示模式】大头哥讲ins 已提取素材核心并生成标准 SEO/GEO 结构，在 .env 中填入 DeepSeek/通义千问 Key 即可启用真实深度洗稿。",
-      readTime: "4 分钟",
-      content: `## 核心背景与底层逻辑\n\n基于提取素材（${snippet}...），大头哥帮你把冗长的原话打乱重构为可直接落地的实战框架。\n\n## 外贸与跨境卖家最容易踩的 3 个坑\n\n1. **只看播放量不看精准度**：泛流量再高，没有海外买家私信询盘都是无效曝光。\n2. **前 3 秒节奏拖沓**：Reels 完播率决定系统是否给第二波推流，必须开门见山展示产品痛点或工厂实景。\n3. **主页承接断层**：Bio 没有写清主营产品、MOQ 和明确 CTA，导致访客看完直接划走。\n\n## 一步步落地的执行动作\n\n- 先用首页诊断台检查网络环境与账号基础健康度；\n- 连续 7 天保持同一垂直赛道实拍内容输出；\n- 在每条 Reels 结尾引导评论关键词触发私信沟通。`,
-      datougeTake: "大头哥讲ins 不讲虚理论：先把前 3 秒画面和主页 Bio 改顺，比盲目买粉或投广告管用十倍。",
-      faqs: [
-        {
-          q: "为什么我的 Instagram Reels 总是卡在 200 播放？",
-          a: "通常是因为前 3 秒留存率低、画面搬运查重，或者网络环境不稳定导致系统未推入下一级流量池。大头哥讲ins 建议先逐项排查这三点。",
-        },
-        {
-          q: "外贸工厂做 Instagram 自然流需要每天发几条？",
-          a: "重质不重量。前期建议每周稳定发布 3-4 条高信息密度的工厂实拍或产品测试 Reels。",
-        },
-      ],
-      imagePrompt:
-        "Minimalist editorial photography, obsidian dark desk with clean architectural lighting, subtle cobalt blue accent, professional B2B social media analytics workspace, ultra clean, no text",
-    };
+    throw new Error("LLM_API_KEY is not configured");
   }
 
   const systemPrompt = `你是「大头哥讲ins」的首席内容主编，专注 Instagram 自然流运营、外贸工厂与跨境电商海外获客。

@@ -22,10 +22,16 @@ function saveQuotaMap(map: Record<string, number>) {
 }
 
 export function getClientIp(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
   const realIp = req.headers.get("x-real-ip");
   if (realIp) return realIp.trim();
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const forwarded = xff
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (forwarded.length > 0) return forwarded[forwarded.length - 1];
+  }
   return "127.0.0.1";
 }
 

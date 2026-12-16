@@ -25,7 +25,7 @@ export default function Footer() {
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">商务与咨询</div>
           <ul className="mt-3 space-y-2.5 text-sm">
             <li><Link href="/consulting" className="hover:text-white">企业深度定制咨询</Link></li>
-            <li>联系邮箱：<span className="font-mono text-slate-300">lixiaomeng05@gmail.com</span></li>
+            <li>联系邮箱：<span className="font-mono text-slate-300">xiaommu05@gmail.com</span></li>
             <li className="text-xs text-slate-500">全站无二维码，所有咨询通过工单直达邮箱</li>
           </ul>
         </div>

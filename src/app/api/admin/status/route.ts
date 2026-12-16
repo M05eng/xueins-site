@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,10 @@ function isConfigured(value: string | undefined) {
 }
 
 export async function GET() {
+  if (!isAdminAuthenticated()) {
+    return NextResponse.json({ error: "请先登录后台" }, { status: 401 });
+  }
+
   return NextResponse.json({
     ok: true,
     llm: {

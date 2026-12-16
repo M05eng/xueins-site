@@ -7,10 +7,10 @@ export async function sendContactEmail(payload: {
   subject: string;
   details: string;
 }) {
-  const to = process.env.CONTACT_TO_EMAIL || "lixiaomeng05@gmail.com";
-  const host = process.env.SMTP_HOST;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const to = process.env.CONTACT_TO_EMAIL?.trim();
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
 
   const titlePrefix = payload.type === "appeal" ? "【账号异常申诉工单】" : "【深度定制咨询】";
   const textBody = [
@@ -22,9 +22,12 @@ export async function sendContactEmail(payload: {
     payload.details,
   ].join("\n\n");
 
-  if (!host || !user || !pass) {
+  if (!to || !host || !user || !pass) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("邮件配置不完整，工单未发送");
+    }
     console.log("[Mail Dev Mode] SMTP 未配置，工单内容如下：\n", textBody);
-    return { delivered: false, mode: "dev-logged", to };
+    return { delivered: false, mode: "dev-logged", to: to || "" };
   }
 
   const transporter = nodemailer.createTransport({
@@ -32,6 +35,9 @@ export async function sendContactEmail(payload: {
     port: Number(process.env.SMTP_PORT || 465),
     secure: Number(process.env.SMTP_PORT || 465) === 465,
     auth: { user, pass },
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 
   await transporter.sendMail({

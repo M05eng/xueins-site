@@ -1,13 +1,21 @@
 import { NextResponse } from "next/server";
 import { fetchUrlText, rewriteForSeoGeo, generateCoverImage } from "@/lib/ai";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export async function POST(req: Request) {
   try {
-    const { password, sourceUrl, rawText, targetType, withImage } = await req.json();
-    const expected = process.env.ADMIN_PASSWORD || "datouge2026";
-    if (password !== expected) {
-      return NextResponse.json({ error: "管理密码错误" }, { status: 401 });
+    if (!isAdminAuthenticated()) {
+      return NextResponse.json({ error: "请先登录后台" }, { status: 401 });
     }
+
+    if (!process.env.LLM_API_KEY?.trim()) {
+      return NextResponse.json(
+        { error: "LLM_API_KEY 未配置，无法生成 AI 草稿；请使用 .md 导入或先配置 Key。" },
+        { status: 400 }
+      );
+    }
+
+    const { sourceUrl, rawText, targetType, withImage } = await req.json();
 
     let combinedText = String(rawText || "").trim();
     if (sourceUrl && typeof sourceUrl === "string" && sourceUrl.trim().startsWith("http")) {
@@ -33,7 +41,6 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       draft,
-      demoMode: !process.env.LLM_API_KEY?.trim(),
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "AI 解析重构失败";

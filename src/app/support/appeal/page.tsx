@@ -30,8 +30,11 @@ export default function AppealSupportPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "提交失败");
+      if (data.delivered !== true) {
+        throw new Error("邮件发送未成功，请稍后重试");
+      }
       setStatus("ok");
-      setMsg("专项申诉评估申请已发送至 lixiaomeng05@gmail.com，我们将尽快评估并邮件回复。");
+      setMsg("专项申诉评估申请已发送至 xiaommu05@gmail.com，我们将尽快评估并邮件回复。");
       setName("");
       setContact("");
       setDetails("");
@@ -73,7 +76,7 @@ export default function AppealSupportPage() {
         </div>
 
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-          <div className="text-sm font-bold text-obsidian">提交异常检查申请表（直达 lixiaomeng05@gmail.com）</div>
+          <div className="text-sm font-bold text-obsidian">提交异常检查申请表（直达 xiaommu05@gmail.com）</div>
           <div className="grid gap-4 sm:grid-cols-2">
             <input
               required

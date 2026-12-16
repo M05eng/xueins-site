@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { saveArticle, ContentType } from "@/lib/content";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const expected = process.env.ADMIN_PASSWORD || "datouge2026";
-    if (body?.password !== expected) {
-      return NextResponse.json({ error: "管理密码错误" }, { status: 401 });
+    if (!isAdminAuthenticated()) {
+      return NextResponse.json({ error: "请先登录后台" }, { status: 401 });
     }
+
+    const body = await req.json();
 
     const targetType: ContentType = body.targetType === "news" ? "news" : "knowledge";
     if (!body.title || !body.content) {

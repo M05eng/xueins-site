@@ -34,11 +34,22 @@ function saveUsers(users: UserRecord[]) {
 }
 
 function getSecret() {
-  return process.env.AUTH_SECRET || "xueins_default_dev_secret_key";
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret) throw new Error("AUTH_SECRET is not configured");
+  return secret;
 }
 
 function hashPassword(password: string, salt: string) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
+}
+
+function safeCompare(left: string, right: string) {
+  const leftBuffer = Buffer.from(left);
+  const rightBuffer = Buffer.from(right);
+  return (
+    leftBuffer.length === rightBuffer.length &&
+    crypto.timingSafeEqual(leftBuffer, rightBuffer)
+  );
 }
 
 export function signSession(payload: { id: string; email: string }): string {
@@ -50,9 +61,9 @@ export function signSession(payload: { id: string; email: string }): string {
 export function verifySession(token?: string): { id: string; email: string } | null {
   if (!token || !token.includes(".")) return null;
   const [data, sig] = token.split(".");
-  const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
-  if (sig !== expected) return null;
   try {
+    const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
+    if (!safeCompare(sig, expected)) return null;
     return JSON.parse(Buffer.from(data, "base64url").toString("utf-8"));
   } catch {
     return null;
@@ -95,6 +106,6 @@ export function authenticateUser(email: string, password: string) {
   const user = users.find((u) => u.email === cleanEmail);
   if (!user) throw new Error("账号或密码错误");
   const hash = hashPassword(password, user.salt);
-  if (hash !== user.passwordHash) throw new Error("账号或密码错误");
+  if (!safeCompare(hash, user.passwordHash)) throw new Error("账号或密码错误");
   return { id: user.id, email: user.email };
 }

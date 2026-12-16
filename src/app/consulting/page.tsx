@@ -23,8 +23,11 @@ export default function ConsultingPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "提交失败");
+      if (data.delivered !== true) {
+        throw new Error("邮件发送未成功，请稍后重试或直接邮件联系");
+      }
       setStatus("ok");
-      setMsg("工单已直达 lixiaomeng05@gmail.com，大头哥团队将在 24 小时内通过邮件与您联系。");
+      setMsg("工单已直达 xiaommu05@gmail.com，大头哥团队将在 24 小时内通过邮件与您联系。");
       setName("");
       setContact("");
       setDetails("");
@@ -39,7 +42,7 @@ export default function ConsultingPage() {
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <h1 className="text-3xl font-bold tracking-tight text-obsidian">深度咨询</h1>
         <p className="mt-2 text-sm text-slate-600">
-          全站无二维码。提交下方工单将直接发送至 <span className="font-mono text-obsidian">lixiaomeng05@gmail.com</span>。
+          全站无二维码。提交下方工单将直接发送至 <span className="font-mono text-obsidian">xiaommu05@gmail.com</span>。
         </p>
 
         <form onSubmit={submit} className="mt-8 space-y-5 rounded-2xl border border-slate-200 bg-velvet p-6 sm:p-8">

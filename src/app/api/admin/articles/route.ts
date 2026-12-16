@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { deleteArticle, getAllArticles } from "@/lib/content";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,10 @@ function articleSummary(type: (typeof CONTENT_TYPES)[number]) {
 }
 
 export async function GET() {
+  if (!isAdminAuthenticated()) {
+    return NextResponse.json({ error: "请先登录后台" }, { status: 401 });
+  }
+
   return NextResponse.json({
     ok: true,
     articles: {
@@ -27,11 +32,11 @@ export async function GET() {
 
 export async function DELETE(req: Request) {
   try {
-    const body = await req.json().catch(() => null);
-    const expected = process.env.ADMIN_PASSWORD || "datouge2026";
-    if (body?.password !== expected) {
-      return NextResponse.json({ error: "管理密码错误" }, { status: 401 });
+    if (!isAdminAuthenticated()) {
+      return NextResponse.json({ error: "请先登录后台" }, { status: 401 });
     }
+
+    const body = await req.json().catch(() => null);
 
     const targetType = body?.targetType;
     if (targetType !== "knowledge" && targetType !== "news") {

@@ -459,8 +459,18 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetType: type, slug: article.slug }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "封面生成失败");
+    const raw = await res.text();
+    let data: { error?: string } = {};
+    try {
+      data = JSON.parse(raw) as { error?: string };
+    } catch {
+      data = {};
+    }
+    if (!res.ok) {
+      throw new Error(
+        data.error || `封面生成失败（HTTP ${res.status}）${raw ? `：${raw.slice(0, 120)}` : ""}`
+      );
+    }
   };
 
   const handleGenerateCover = async (type: TargetType, article: AdminArticle) => {

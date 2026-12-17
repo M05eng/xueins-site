@@ -110,11 +110,56 @@ export async function rewriteForSeoGeo(params: {
   return JSON.parse(cleaned) as GeneratedArticleDraft;
 }
 
-export async function generateCoverImage(prompt: string, slug: string): Promise<string | undefined> {
-  const apiKey = process.env.IMAGE_API_KEY;
-  if (!apiKey) return undefined;
+export interface CoverImageResult {
+  image?: string;
+  error?: string;
+}
 
-  const baseUrl = (process.env.IMAGE_API_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
+function extractProviderError(raw: string) {
+  const text = raw.trim();
+  if (!text) return "";
+  try {
+    const data = JSON.parse(text) as {
+      error?: unknown;
+      message?: unknown;
+    };
+    if (typeof data.message === "string" && data.message.trim()) {
+      return data.message.trim();
+    }
+    if (typeof data.error === "string" && data.error.trim()) {
+      return data.error.trim();
+    }
+    if (data.error && typeof data.error === "object") {
+      const error = data.error as { code?: unknown; message?: unknown };
+      const parts = [
+        typeof error.code === "string" ? error.code : "",
+        typeof error.message === "string" ? error.message : "",
+      ].filter(Boolean);
+      if (parts.length > 0) return parts.join(" - ");
+    }
+    return text;
+  } catch {
+    return text;
+  }
+}
+
+function sanitizeImageError(message: string) {
+  const apiKey = process.env.IMAGE_API_KEY?.trim();
+  const scrubbed = apiKey ? message.split(apiKey).join("[redacted]") : message;
+  return scrubbed.replace(/\s+/g, " ").trim().slice(0, 500);
+}
+
+export async function generateCoverImageDetailed(
+  prompt: string,
+  slug: string
+): Promise<CoverImageResult> {
+  const apiKey = process.env.IMAGE_API_KEY?.trim();
+  if (!apiKey) return { error: "IMAGE_API_KEY 未配置" };
+
+  const baseUrl = (process.env.IMAGE_API_BASE_URL || "https://api.openai.com/v1").replace(
+    /\/$/,
+    ""
+  );
   const model = process.env.IMAGE_MODEL || "dall-e-3";
 
   try {
@@ -131,20 +176,62 @@ export async function generateCoverImage(prompt: string, slug: string): Promise<
         size: "1024x1024",
         response_format: "b64_json",
       }),
+      signal: AbortSignal.timeout(240000),
     });
-    if (!res.ok) return undefined;
-    const data = await res.json();
+
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const detail = sanitizeImageError(extractProviderError(raw));
+      console.error("[image] provider error", {
+        status: res.status,
+        baseUrl,
+        model,
+        detail,
+      });
+      return {
+        error: `图片服务返回 HTTP ${res.status}${detail ? `：${detail}` : ""}（接口 ${baseUrl}，模型 ${model}）`,
+      };
+    }
+
+    const data = (await res.json()) as {
+      data?: Array<{ b64_json?: string; url?: string }>;
+    };
     const b64 = data.data?.[0]?.b64_json;
-    if (!b64) return data.data?.[0]?.url;
+    if (!b64) {
+      const url = data.data?.[0]?.url;
+      if (url) return { image: url };
+      const detail = sanitizeImageError(extractProviderError(JSON.stringify(data)));
+      console.error("[image] missing image payload", { baseUrl, model, detail });
+      return {
+        error: `图片服务没有返回图片数据${detail ? `：${detail}` : ""}（接口 ${baseUrl}，模型 ${model}）`,
+      };
+    }
 
     const uploadDir = path.join(process.cwd(), "public", "uploads", "covers");
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
     const safeName = `${slug.replace(/[^a-z0-9-]/gi, "")}-${Date.now()}.png`;
     fs.writeFileSync(path.join(uploadDir, safeName), Buffer.from(b64, "base64"));
-    return `/uploads/covers/${safeName}`;
-  } catch {
-    return undefined;
+    return { image: `/uploads/covers/${safeName}` };
+  } catch (error: unknown) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    const reason = timedOut
+      ? "请求超过 240 秒"
+      : error instanceof Error
+      ? sanitizeImageError(error.message)
+      : "未知网络错误";
+    console.error("[image] generation failed", { baseUrl, model, reason });
+    return {
+      error: `图片生成请求失败：${reason}（接口 ${baseUrl}，模型 ${model}）`,
+    };
   }
+}
+
+export async function generateCoverImage(
+  prompt: string,
+  slug: string
+): Promise<string | undefined> {
+  const result = await generateCoverImageDetailed(prompt, slug);
+  return result.image;
 }
 
 export interface IgDiagnosisResult {

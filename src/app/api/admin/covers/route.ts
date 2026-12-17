@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getArticleBySlug, updateArticleCover } from "@/lib/content";
-import { generateCoverImage } from "@/lib/ai";
+import { generateCoverImageDetailed } from "@/lib/ai";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 
 function buildCoverPrompt(input: {
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "文章不存在" }, { status: 404 });
     }
 
-    const coverImage = await generateCoverImage(
+    const result = await generateCoverImageDetailed(
       buildCoverPrompt({
         title: article.title,
         summary: article.summary,
@@ -56,12 +56,16 @@ export async function POST(req: Request) {
       }),
       `${targetType}-${article.slug}`
     );
-    if (!coverImage) {
+    if (!result.image) {
       return NextResponse.json(
-        { error: "封面生成失败，请检查图片生成服务的 Key、模型和额度。" },
+        {
+          error:
+            result.error || "封面生成失败，请检查图片生成服务的 Key、模型和额度。",
+        },
         { status: 502 }
       );
     }
+    const coverImage = result.image;
 
     const updated = updateArticleCover(targetType, article.slug, coverImage);
     if (!updated) {

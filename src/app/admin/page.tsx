@@ -12,6 +12,13 @@ import {
   Trash2,
 } from "lucide-react";
 import type { GeneratedArticleDraft } from "@/lib/ai";
+import {
+  COVER_STYLE_PRESETS,
+  CUSTOM_COVER_STYLE_ID,
+  DEFAULT_COVER_STYLE_ID,
+  isCoverStyleId,
+  type CoverStyleId,
+} from "@/lib/cover-styles";
 
 type TargetType = "knowledge" | "news";
 type MessageTone = "info" | "success" | "error";
@@ -213,6 +220,8 @@ export default function AdminPage() {
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [generatingCoverKey, setGeneratingCoverKey] = useState<string | null>(null);
   const [generatingAllCovers, setGeneratingAllCovers] = useState(false);
+  const [coverStyle, setCoverStyle] = useState<CoverStyleId>(DEFAULT_COVER_STYLE_ID);
+  const [customCoverStyle, setCustomCoverStyle] = useState("");
 
   const showMessage = (text: string, tone: MessageTone = "info") => {
     setMsg(text);
@@ -277,6 +286,17 @@ export default function AdminPage() {
       }
     };
     void checkAuth();
+  }, []);
+
+  useEffect(() => {
+    try {
+      const savedStyle = window.localStorage.getItem("xueins-cover-style");
+      if (isCoverStyleId(savedStyle)) setCoverStyle(savedStyle);
+      const savedCustomStyle = window.localStorage.getItem("xueins-cover-custom-style");
+      if (savedCustomStyle) setCustomCoverStyle(savedCustomStyle);
+    } catch {
+      // localStorage 不可用时使用默认风格。
+    }
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -453,11 +473,21 @@ export default function AdminPage() {
     }
   };
 
-  const requestCover = async (type: TargetType, article: AdminArticle) => {
+  const requestCover = async (
+    type: TargetType,
+    article: AdminArticle,
+    styleId: CoverStyleId = coverStyle,
+    customStyle: string = customCoverStyle
+  ) => {
     const res = await adminFetch("/api/admin/covers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ targetType: type, slug: article.slug }),
+      body: JSON.stringify({
+        targetType: type,
+        slug: article.slug,
+        styleId,
+        customStyle,
+      }),
     });
     const raw = await res.text();
     let data: { error?: string } = {};
@@ -476,6 +506,10 @@ export default function AdminPage() {
   const handleGenerateCover = async (type: TargetType, article: AdminArticle) => {
     if (!imageReady) {
       showMessage("请先配置 IMAGE_API_KEY 后再生成封面。", "error");
+      return;
+    }
+    if (coverStyle === CUSTOM_COVER_STYLE_ID && !customCoverStyle.trim()) {
+      showMessage("请先填写自定义封面风格描述。", "error");
       return;
     }
     const key = `${type}:${article.slug}`;
@@ -501,8 +535,14 @@ export default function AdminPage() {
       showMessage("所有文章都已经有封面了。", "info");
       return;
     }
+    if (coverStyle === CUSTOM_COVER_STYLE_ID && !customCoverStyle.trim()) {
+      showMessage("请先填写自定义封面风格描述。", "error");
+      return;
+    }
 
     const pending = [...missingCoverArticles];
+    const styleId = coverStyle;
+    const customStyle = customCoverStyle.trim();
     setGeneratingAllCovers(true);
     setMsg("");
     let succeeded = 0;
@@ -513,7 +553,7 @@ export default function AdminPage() {
         setMsgTone("info");
         setMsg(`正在生成封面 ${i + 1}/${pending.length}：${article.title}`);
         try {
-          await requestCover(type, article);
+          await requestCover(type, article, styleId, customStyle);
           succeeded += 1;
         } catch (e: unknown) {
           const message = e instanceof Error ? e.message : "封面生成失败";
@@ -915,6 +955,69 @@ export default function AdminPage() {
                 <RefreshCw className={`h-3.5 w-3.5 ${articlesLoading ? "animate-spin" : ""}`} strokeWidth={1.8} />
                 刷新列表
               </button>
+            </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-slate-700/50 bg-slate-950/30 p-3.5">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-[190px]">
+                <label htmlFor="cover-style" className={LABEL_CLASS}>
+                  封面风格
+                </label>
+                <select
+                  id="cover-style"
+                  value={coverStyle}
+                  disabled={generatingAllCovers || generatingCoverKey !== null}
+                  onChange={(e) => {
+                    const nextStyle = e.target.value;
+                    if (!isCoverStyleId(nextStyle)) return;
+                    setCoverStyle(nextStyle);
+                    try {
+                      window.localStorage.setItem("xueins-cover-style", nextStyle);
+                    } catch {
+                      // localStorage 不可用时忽略。
+                    }
+                  }}
+                  className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-slate-950/60 px-3 py-2 text-xs text-white outline-none transition focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 disabled:cursor-not-allowed disabled:opacity-60 sm:w-56"
+                >
+                  {COVER_STYLE_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_COVER_STYLE_ID}>自定义风格描述</option>
+                </select>
+              </div>
+              {coverStyle === CUSTOM_COVER_STYLE_ID && (
+                <div className="min-w-[240px] flex-1">
+                  <label htmlFor="cover-custom-style" className={LABEL_CLASS}>
+                    自定义风格描述
+                  </label>
+                  <input
+                    id="cover-custom-style"
+                    value={customCoverStyle}
+                    disabled={generatingAllCovers || generatingCoverKey !== null}
+                    maxLength={300}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setCustomCoverStyle(value);
+                      try {
+                        window.localStorage.setItem(
+                          "xueins-cover-custom-style",
+                          value
+                        );
+                      } catch {
+                        // localStorage 不可用时忽略。
+                      }
+                    }}
+                    placeholder="例如：暖色调工业风，真实工厂与金属材质，自然光，高端商业摄影"
+                    className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-slate-950/60 px-3 py-2 text-xs text-white outline-none transition placeholder:text-slate-600 focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 disabled:cursor-not-allowed disabled:opacity-60"
+                  />
+                </div>
+              )}
+              <p className="min-w-[220px] flex-1 text-[11px] leading-5 text-slate-500">
+                单篇：点击每篇文章右侧的“生成封面 / 换封面”；批量：点击右上角“为无封面文章补封面”。风格会同时作用于单篇和批量，图中会避开文字与 Logo。
+              </p>
             </div>
           </div>
 

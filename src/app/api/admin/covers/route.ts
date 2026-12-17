@@ -3,22 +3,11 @@ import { revalidatePath } from "next/cache";
 import { getArticleBySlug, updateArticleCover } from "@/lib/content";
 import { generateCoverImageDetailed } from "@/lib/ai";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-
-function buildCoverPrompt(input: {
-  title: string;
-  summary: string;
-  category: string;
-}) {
-  const title = input.title.replace(/\s+/g, " ").slice(0, 120);
-  const summary = input.summary.replace(/\s+/g, " ").slice(0, 220);
-  return [
-    "Create a premium editorial cover image for a Chinese B2B Instagram growth article.",
-    `Topic: ${title}.`,
-    `Context: ${summary}.`,
-    `Category: ${input.category}.`,
-    "Visual direction: obsidian-black background, restrained cobalt-blue accents, architectural studio lighting, clean minimalist composition, subtle professional social-media analytics motifs, no people unless relevant, no text, no words, no logos, no watermarks. Square 1:1 composition.",
-  ].join(" ");
-}
+import {
+  DEFAULT_COVER_STYLE_ID,
+  isCoverStyleId,
+  buildCoverPrompt,
+} from "@/lib/cover-styles";
 
 export async function POST(req: Request) {
   try {
@@ -43,6 +32,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "缺少文章 slug" }, { status: 400 });
     }
 
+    const requestedStyleId = body?.styleId;
+    if (requestedStyleId !== undefined && !isCoverStyleId(requestedStyleId)) {
+      return NextResponse.json({ error: "无效的封面风格" }, { status: 400 });
+    }
+    const styleId = isCoverStyleId(requestedStyleId)
+      ? requestedStyleId
+      : DEFAULT_COVER_STYLE_ID;
+    const customStyle =
+      typeof body?.customStyle === "string" ? body.customStyle.trim() : "";
+    if (styleId === "custom" && !customStyle) {
+      return NextResponse.json(
+        { error: "请填写自定义封面风格描述" },
+        { status: 400 }
+      );
+    }
+
     const article = getArticleBySlug(targetType, slug);
     if (!article) {
       return NextResponse.json({ error: "文章不存在" }, { status: 404 });
@@ -53,6 +58,8 @@ export async function POST(req: Request) {
         title: article.title,
         summary: article.summary,
         category: article.category,
+        styleId,
+        customStyle,
       }),
       `${targetType}-${article.slug}`
     );

@@ -1,14 +1,49 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getArticleBySlug } from "@/lib/content";
 import ArticleReader from "@/components/ArticleReader";
 import {
   buildArticleJsonLd,
   buildFaqJsonLd,
+  getArticleUrl,
   serializeJsonLd,
 } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const article = getArticleBySlug("news", params.slug);
+  if (!article) {
+    return {
+      title: "新闻未找到 | 大头哥讲ins",
+      robots: { index: false, follow: false },
+    };
+  }
+  const url = getArticleUrl("news", article.slug);
+  return {
+    title: `${article.title} | 大头哥讲ins`,
+    description: article.summary,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title: article.title,
+      description: article.summary,
+      url,
+      siteName: "大头哥讲ins",
+      locale: "zh_CN",
+      publishedTime: article.date,
+      modifiedTime: article.date,
+      images: article.coverImage
+        ? [{ url: article.coverImage, alt: article.title }]
+        : undefined,
+    },
+  };
+}
 
 export default function NewsDetailPage({ params }: { params: { slug: string } }) {
   const article = getArticleBySlug("news", params.slug);

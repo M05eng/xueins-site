@@ -6,6 +6,7 @@ import ArticleReader from "@/components/ArticleReader";
 import {
   buildArticleJsonLd,
   buildFaqJsonLd,
+  getArticleUrl,
   serializeJsonLd,
 } from "@/lib/seo";
 
@@ -13,10 +14,30 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const article = getArticleBySlug("knowledge", params.slug);
-  if (!article) return { title: "文章未找到 | 大头哥讲ins" };
+  if (!article) {
+    return {
+      title: "文章未找到 | 大头哥讲ins",
+      robots: { index: false, follow: false },
+    };
+  }
+  const url = getArticleUrl("knowledge", article.slug);
   return {
     title: `${article.title} | 大头哥讲ins`,
     description: article.summary,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title: article.title,
+      description: article.summary,
+      url,
+      siteName: "大头哥讲ins",
+      locale: "zh_CN",
+      publishedTime: article.date,
+      modifiedTime: article.date,
+      images: article.coverImage
+        ? [{ url: article.coverImage, alt: article.title }]
+        : undefined,
+    },
   };
 }
 

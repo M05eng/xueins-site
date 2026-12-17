@@ -94,10 +94,10 @@ export default function PainPointQuickCheck() {
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveId(item.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={`group flex w-full items-start justify-between gap-4 rounded-2xl px-5 py-4 text-left transition-all duration-300 ${
+                  className={`group flex w-full items-start justify-between gap-4 rounded-2xl border px-5 py-4 text-left transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     selected
-                      ? "bg-[#0F172A] text-white shadow-[0_22px_50px_-28px_rgba(15,23,42,0.85)]"
-                      : "bg-velvet text-obsidian hover:bg-slate-100"
+                      ? "border-[#1F2A44] bg-[#0F172A] text-white shadow-[0_22px_50px_-28px_rgba(15,23,42,0.85)]"
+                      : "border-slate-200/80 bg-[#F2F4F8] text-obsidian hover:bg-slate-100"
                   }`}
                 >
                   <span>
@@ -113,7 +113,7 @@ export default function PainPointQuickCheck() {
                     </span>
                   </span>
                   <span
-                    className={`mt-1 transition-transform duration-300 ${
+                    className={`mt-1 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       selected
                         ? "translate-x-0.5 text-blue-300"
                         : "text-slate-400 group-hover:translate-x-0.5 group-hover:text-cobalt"
@@ -133,8 +133,8 @@ export default function PainPointQuickCheck() {
             tabIndex={0}
             className="rounded-2xl outline-none"
           >
-            <div key={active.id} className="panel-reveal space-y-3.5">
-              <div className="rounded-[1.25rem] bg-[#F2F4F8] p-5 sm:p-6">
+            <div key={active.id} className="space-y-3.5">
+              <div className="rounded-[1.25rem] border border-slate-200/80 bg-[#F2F4F8] p-5 shadow-card sm:p-6">
                 <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                   <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
                   常见误区
@@ -142,8 +142,7 @@ export default function PainPointQuickCheck() {
                 <p className="mt-3 text-[15px] leading-7 text-slate-600 sm:text-base">{active.myth}</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-[1.25rem] bg-white p-5 pl-6 shadow-[0_24px_60px_-38px_rgba(15,23,42,0.38)] sm:p-6 sm:pl-7">
-                <span className="absolute inset-y-5 left-0 w-[3px] rounded-full bg-cobalt" />
+              <div className="rounded-[1.25rem] border border-slate-200/80 border-l-4 border-l-cobalt bg-white p-5 shadow-card sm:p-6">
                 <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-cobalt">
                   <span className="h-1.5 w-1.5 rounded-full bg-cobalt" />
                   底层真相
@@ -153,7 +152,7 @@ export default function PainPointQuickCheck() {
                 </p>
               </div>
 
-              <div className="rounded-[1.25rem] bg-[linear-gradient(135deg,#E8F3FF_0%,#F5FAFF_58%,#FFFFFF_100%)] p-5 sm:p-6">
+              <div className="rounded-[1.25rem] border border-blue-100/80 bg-blue-50/90 p-5 shadow-card sm:p-6">
                 <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-cobalt">
                   <span className="flex h-4 w-4 items-center justify-center rounded-full border border-cobalt/30 text-[10px] leading-none">
                     1

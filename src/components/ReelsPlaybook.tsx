@@ -242,14 +242,14 @@ export default function ReelsPlaybook() {
             </p>
             <Link
               href="/tools"
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-cobalt transition hover:text-blue-700"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700"
             >
               使用免费 Reels 3 秒钩子生成器
               <span aria-hidden="true">→</span>
             </Link>
           </div>
 
-          <div className="w-full shrink-0 rounded-2xl bg-white/85 p-5 shadow-[0_24px_65px_-42px_rgba(15,23,42,0.35)] lg:w-[292px]">
+          <div className="w-full shrink-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card lg:w-[292px]">
             <div className="flex items-center justify-between gap-4">
               <span className="text-xs font-medium text-slate-500">账号起号准备度</span>
               <span className="font-mono text-2xl font-semibold tracking-tight text-obsidian tabular-nums">
@@ -265,7 +265,7 @@ export default function ReelsPlaybook() {
               className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200"
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-cobalt to-sky-400 transition-[width] duration-500 ease-out"
+                className="h-full rounded-full bg-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -278,7 +278,7 @@ export default function ReelsPlaybook() {
         <div
           role="tablist"
           aria-label="Reels 实战指南章节"
-          className="mt-10 flex flex-wrap gap-1.5 rounded-2xl bg-white/65 p-1.5 backdrop-blur-sm"
+          className="mt-10 flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-card"
         >
           {CHAPTERS.map((chapter, index) => {
             const selected = chapter.id === active.id;
@@ -296,7 +296,7 @@ export default function ReelsPlaybook() {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveId(chapter.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300 ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   selected
                     ? "bg-cobalt text-white shadow-[0_12px_30px_-16px_rgba(30,78,216,0.9)]"
                     : "text-slate-600 hover:bg-white hover:text-obsidian"
@@ -323,7 +323,7 @@ export default function ReelsPlaybook() {
         >
           <div
             key={`${active.id}-content`}
-            className="panel-reveal rounded-3xl bg-white p-7 shadow-[0_32px_80px_-58px_rgba(15,23,42,0.4)] sm:p-8"
+            className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-card sm:p-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-cobalt">
@@ -355,13 +355,13 @@ export default function ReelsPlaybook() {
 
             {active.contrast && (
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-velvet p-4">
+                <div className="rounded-2xl border border-slate-200/80 bg-velvet p-4">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     低效做法
                   </div>
                   <p className="mt-1.5 text-xs leading-6 text-slate-500">{active.contrast.low}</p>
                 </div>
-                <div className="rounded-2xl bg-blue-50 p-4">
+                <div className="rounded-2xl border border-blue-100/80 bg-blue-50 p-4">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-cobalt">
                     高转化做法
                   </div>
@@ -373,7 +373,7 @@ export default function ReelsPlaybook() {
 
           <aside
             key={`${active.id}-checks`}
-            className="panel-reveal rounded-3xl bg-[#F8FBFF] p-7 sm:p-8"
+            className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-card sm:p-8"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -393,7 +393,7 @@ export default function ReelsPlaybook() {
                 return (
                   <label
                     key={item.id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition-all duration-200 focus-within:ring-2 focus-within:ring-cobalt/30 ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-within:ring-2 focus-within:ring-cobalt/30 ${
                       isChecked
                         ? "bg-white shadow-[0_16px_36px_-28px_rgba(15,23,42,0.35)]"
                         : "hover:bg-white/80"
@@ -406,7 +406,7 @@ export default function ReelsPlaybook() {
                       onChange={(event) => toggleCheck(item.id, event.target.checked)}
                     />
                     <span
-                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-lg border transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         isChecked
                           ? "border-cobalt bg-cobalt text-white"
                           : "border-slate-300 bg-white text-transparent"
@@ -415,7 +415,7 @@ export default function ReelsPlaybook() {
                       <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
                     </span>
                     <span
-                      className={`text-sm leading-6 transition-colors ${
+                      className={`text-sm leading-6 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         isChecked ? "text-obsidian" : "text-slate-600"
                       }`}
                     >

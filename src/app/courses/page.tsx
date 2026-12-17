@@ -37,22 +37,29 @@ export default function CoursesPage() {
   const [selectedStage, setSelectedStage] = useState<string>("all");
 
   return (
-    <div className="bg-velvet py-14">
+    <div className="bg-velvet py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight text-obsidian">系统课程体系</h1>
+          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-cobalt">
+            <span className="h-px w-6 bg-cobalt/50" />
+            System Curriculum
+          </span>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-obsidian">系统课程体系</h1>
           <p className="mt-2 text-sm text-slate-600">
             按自身所处阶段匹配对应方案，克制实用，无多余推销。
           </p>
         </div>
 
         {/* 3-Second Stage Matcher */}
-        <div className="mt-8 flex flex-wrap gap-2">
+        <div aria-label="3 秒阶段匹配器" className="mt-8 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setSelectedStage("all")}
-            className={`rounded-lg px-4 py-2 text-xs font-medium ${
-              selectedStage === "all" ? "bg-obsidian text-white" : "bg-white text-slate-700 border border-slate-200"
+            aria-pressed={selectedStage === "all"}
+            className={`whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              selectedStage === "all"
+                ? "border-cobalt bg-white text-cobalt shadow-[0_10px_24px_-18px_rgba(30,78,216,0.9)]"
+                : "border-slate-200/80 bg-white text-slate-600 opacity-[0.85] hover:border-slate-300 hover:opacity-100"
             }`}
           >
             全部阶段
@@ -62,8 +69,11 @@ export default function CoursesPage() {
               key={c.id}
               type="button"
               onClick={() => setSelectedStage(c.id)}
-              className={`rounded-lg px-4 py-2 text-xs font-medium ${
-                selectedStage === c.id ? "bg-cobalt text-white" : "bg-white text-slate-700 border border-slate-200"
+              aria-pressed={selectedStage === c.id}
+              className={`whitespace-nowrap rounded-xl border px-4 py-2 text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                selectedStage === c.id
+                  ? "border-cobalt bg-white text-cobalt shadow-[0_10px_24px_-18px_rgba(30,78,216,0.9)]"
+                  : "border-slate-200/80 bg-white text-slate-600 opacity-[0.85] hover:border-slate-300 hover:opacity-100"
               }`}
             >
               {c.stage}
@@ -71,23 +81,31 @@ export default function CoursesPage() {
           ))}
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <div className="mt-8 grid auto-rows-fr gap-6 lg:grid-cols-3">
           {COURSES.map((c) => {
             const active = selectedStage === "all" || selectedStage === c.id;
             return (
               <div
                 key={c.id}
-                className={`flex flex-col rounded-2xl border bg-white p-7 transition ${
+                className={`flex h-full flex-col rounded-2xl border bg-white p-6 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:p-7 ${
                   selectedStage === c.id
-                    ? "border-cobalt ring-2 ring-cobalt/15"
+                    ? "border-cobalt shadow-card-hover ring-1 ring-cobalt/15"
                     : active
-                    ? "border-slate-200"
-                    : "border-slate-200 opacity-75"
+                    ? "border-slate-200/80 shadow-card"
+                    : "border-slate-200/80 opacity-[0.85] shadow-card"
                 }`}
               >
-                <div className="text-xs font-semibold text-cobalt">{c.tag}</div>
-                <h2 className="mt-2 text-lg font-bold text-obsidian">{c.title}</h2>
-                <div className="mt-4 text-3xl font-bold tabular-nums text-obsidian">{c.price}</div>
+                <div className="flex flex-col">
+                  <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.12em] text-cobalt">
+                    {c.tag}
+                  </span>
+                  <h2 className="mt-2 whitespace-nowrap text-[14px] font-bold leading-6 text-obsidian xl:text-[15px]">
+                    {c.title}
+                  </h2>
+                  <div className="mt-4 text-[32px] font-bold leading-none tracking-[-0.04em] text-obsidian tabular-nums">
+                    {c.price}
+                  </div>
+                </div>
                 <p className="mt-3 text-xs leading-relaxed text-slate-600">{c.desc}</p>
                 <ul className="mt-5 flex-1 space-y-2 text-xs text-slate-700">
                   {c.highlights.map((h) => (
@@ -96,7 +114,7 @@ export default function CoursesPage() {
                 </ul>
                 <Link
                   href="/consulting"
-                  className="mt-6 block rounded-xl bg-obsidian py-2.5 text-center text-xs font-semibold text-white transition hover:bg-cobalt"
+                  className="mt-6 block rounded-xl bg-cobalt py-2.5 text-center text-xs font-semibold text-white shadow-[0_14px_30px_-20px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700"
                 >
                   咨询报名与详细课纲
                 </Link>

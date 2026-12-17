@@ -39,7 +39,7 @@ const GRADE_BADGE_CLASS: Record<
   },
   "谨慎观察": {
     dark: "border-amber-400/25 bg-amber-400/10 text-amber-300",
-    light: "border-amber-200 bg-amber-50 text-amber-700",
+    light: "border-[#B45309]/20 bg-[#B45309]/5 text-[#B45309]",
   },
   "高危慎用": {
     dark: "border-rose-400/25 bg-rose-400/10 text-rose-300",
@@ -86,7 +86,7 @@ function ScanStatus({
         }`}
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-cobalt via-blue-500 to-sky-400 transition-[width] duration-150 ease-out"
+          className="h-full rounded-full bg-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -240,14 +240,16 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
     }
   };
 
-  const inputClass = `rounded-xl border px-4 py-3 font-mono text-sm outline-none transition focus:border-cobalt disabled:cursor-not-allowed disabled:opacity-60 ${
+  const inputClass = `rounded-xl border px-4 py-3 font-mono text-sm outline-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus:border-cobalt disabled:cursor-not-allowed disabled:opacity-60 ${
     darkHero
       ? "border-slate-700 bg-obsidian text-white placeholder:text-slate-500"
       : "border-slate-300 bg-velvet text-obsidian"
   }`;
 
-  const quickButtonClass = `rounded-md border border-slate-600/40 px-2.5 py-1 transition hover:border-cobalt disabled:cursor-not-allowed disabled:opacity-50 ${
-    darkHero ? "text-slate-300 hover:text-white" : "text-slate-600 hover:text-cobalt"
+  const quickButtonClass = `rounded-md border px-2.5 py-1 text-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt disabled:cursor-not-allowed disabled:opacity-50 ${
+    darkHero
+      ? "border-slate-600/40 text-slate-300 hover:text-white"
+      : "border-slate-200 bg-white text-slate-600 hover:text-cobalt"
   }`;
 
   const resultShellClass = darkHero
@@ -284,7 +286,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
         }`}
       >
         <div
-          className={`inline-flex rounded-xl p-1 ${
+          className={`grid w-full grid-cols-2 rounded-xl p-1 sm:inline-flex sm:w-auto ${
             darkHero ? "bg-slate-900/65 ring-1 ring-white/[0.04]" : "bg-slate-100"
           }`}
         >
@@ -292,7 +294,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
             type="button"
             disabled={loading}
             onClick={() => switchMode("ip")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed ${
+            className={`whitespace-nowrap rounded-lg px-2 py-2 text-center text-[11px] font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:cursor-not-allowed sm:px-4 sm:text-sm ${
               mode === "ip"
                 ? "bg-cobalt text-white shadow-[0_8px_20px_-12px_rgba(30,78,216,0.9)]"
                 : darkHero
@@ -306,7 +308,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
             type="button"
             disabled={loading}
             onClick={() => switchMode("ig")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed ${
+            className={`whitespace-nowrap rounded-lg px-2 py-2 text-center text-[11px] font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:cursor-not-allowed sm:px-4 sm:text-sm ${
               mode === "ig"
                 ? "bg-cobalt text-white shadow-[0_8px_20px_-12px_rgba(30,78,216,0.9)]"
                 : darkHero
@@ -337,7 +339,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
               type="button"
               disabled={loading}
               onClick={() => runIpCheck()}
-              className="rounded-xl bg-cobalt px-6 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="rounded-xl bg-cobalt px-6 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {loading && scanTarget === "ip" ? "正在扫描..." : "开始环境评估"}
             </button>
@@ -427,7 +429,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                 ].map(([k, v]) => (
                   <div
                     key={k}
-                    className={`rounded-lg border p-3 transition-colors ${metricCardClass}`}
+                    className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
                   >
                     <div className={`text-[11px] ${metricLabelClass}`}>{k}</div>
                     <div
@@ -488,7 +490,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
               type="button"
               disabled={loading}
               onClick={() => runIgCheck()}
-              className="rounded-xl bg-cobalt px-6 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="rounded-xl bg-cobalt px-6 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
               {loading && scanTarget === "ig" ? "正在扫描..." : "生成深度诊断"}
             </button>
@@ -550,7 +552,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                 ].map(([label, value]) => (
                   <div
                     key={String(label)}
-                    className={`rounded-lg border p-3 transition-colors ${metricCardClass}`}
+                    className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
                   >
                     <div className={`text-[11px] ${metricLabelClass}`}>{label}</div>
                     <div className={`mt-1 font-mono text-sm font-bold tabular-nums ${metricValueClass}`}>
@@ -571,7 +573,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                 {igResult.dimensions.map((d) => (
                   <div
                     key={d.label}
-                    className={`rounded-lg border p-3 transition-colors ${metricCardClass}`}
+                    className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className={metricLabelClass}>{d.label}</span>
@@ -614,7 +616,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                 {igResult.actions.map((a) => (
                   <div
                     key={a.title}
-                    className={`rounded-lg border p-3.5 transition-colors ${metricCardClass}`}
+                    className={`rounded-lg border p-3.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
                   >
                     <div className="flex items-center gap-2">
                       <span

@@ -13,19 +13,25 @@ export const metadata: Metadata = {
 export default function KnowledgeListPage() {
   const articles = getAllArticles("knowledge");
   return (
-    <div className="bg-white py-14">
+    <div className="bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h1 className="text-3xl font-bold tracking-tight text-obsidian">实战知识库</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          面向 SEO / GEO 持续沉淀的 Instagram 起号、风控排查、Reels 算法与外贸询盘笔记。
-        </p>
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-cobalt">
+            <span className="h-px w-6 bg-cobalt/50" />
+            Field Notes
+          </span>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-obsidian">实战知识库</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            面向 SEO / GEO 持续沉淀的 Instagram 起号、风控排查、Reels 算法与外贸询盘笔记。
+          </p>
+        </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid auto-rows-fr gap-6 md:grid-cols-3">
           {articles.map((a) => (
             <Link
               key={a.slug}
               href={`/knowledge/${a.slug}`}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-cobalt/40 hover:shadow-sm"
+              className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-cobalt/30 hover:shadow-card-hover"
             >
               {a.coverImage && (
                 <img

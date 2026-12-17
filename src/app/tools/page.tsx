@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import DiagnosticWorkbench from "@/components/DiagnosticWorkbench";
+import { useToast } from "@/components/ToastProvider";
 
 const HOOK_TEMPLATES: Record<string, string[]> = {
   外贸工厂: [
@@ -27,6 +28,7 @@ export default function ToolsPage() {
   const [copied, setCopied] = useState<string | null>(null);
   const [productName, setProductName] = useState("");
   const [painPoint, setPainPoint] = useState("");
+  const { showToast } = useToast();
 
   const resolveHook = (template: string) =>
     template
@@ -35,17 +37,26 @@ export default function ToolsPage() {
       .split("[Pain Point]")
       .join(painPoint.trim() || "[Pain Point]");
 
-  const copyText = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(text);
-    setTimeout(() => setCopied(null), 1800);
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+      setTimeout(() => setCopied(null), 1800);
+      showToast("已复制到剪贴板", "success");
+    } catch {
+      showToast("复制失败，请手动选择文案复制", "error");
+    }
   };
 
   return (
-    <div className="bg-velvet py-14">
+    <div className="bg-velvet py-16 sm:py-20">
       <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-obsidian">诊断工具台</h1>
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-cobalt">
+            <span className="h-px w-6 bg-cobalt/50" />
+            Diagnostics
+          </span>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-obsidian">诊断工具台</h1>
           <p className="mt-2 text-sm text-slate-600">
             跨境网络环境合规评估、IG 账号深度诊断与免费 Reels 黄金 3 秒钩子生成器。
           </p>
@@ -54,7 +65,7 @@ export default function ToolsPage() {
         <DiagnosticWorkbench />
 
         {/* Free Reels 3-Second Hook Generator */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-cobalt">
@@ -68,9 +79,9 @@ export default function ToolsPage() {
                   key={k}
                   type="button"
                   onClick={() => setNiche(k)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+                  className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     niche === k
-                      ? "bg-obsidian text-white"
+                      ? "bg-cobalt text-white"
                       : "border border-slate-200 bg-velvet text-slate-700 hover:border-cobalt"
                   }`}
                 >
@@ -80,7 +91,7 @@ export default function ToolsPage() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3 rounded-xl border border-slate-200/80 bg-velvet p-4 sm:grid-cols-2">
             <label className="block">
               <span className="block text-xs font-semibold text-obsidian">
                 你的产品英文名（替换 [Product]）
@@ -92,7 +103,7 @@ export default function ToolsPage() {
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="例如：silicone kitchen mat"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition placeholder:text-slate-400 focus:border-cobalt"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] placeholder:text-slate-400 focus:border-cobalt"
               />
             </label>
             <label className="block">
@@ -106,7 +117,7 @@ export default function ToolsPage() {
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="例如：stubborn oil stains"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition placeholder:text-slate-400 focus:border-cobalt"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-obsidian outline-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] placeholder:text-slate-400 focus:border-cobalt"
               />
             </label>
             <p className="text-[11px] leading-5 text-slate-500 sm:col-span-2">
@@ -120,7 +131,7 @@ export default function ToolsPage() {
               return (
                 <div
                   key={hook}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-velvet p-4 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200/80 bg-velvet p-4 sm:flex-row sm:items-center"
                 >
                   <p className="font-mono text-xs leading-relaxed text-obsidian sm:text-sm">
                     {resolvedHook}
@@ -128,7 +139,7 @@ export default function ToolsPage() {
                   <button
                     type="button"
                     onClick={() => copyText(resolvedHook)}
-                    className="shrink-0 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-obsidian hover:border-cobalt hover:text-cobalt"
+                    className="shrink-0 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-obsidian transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt hover:text-cobalt"
                   >
                     {copied === resolvedHook ? "已复制" : "一键复制"}
                   </button>
@@ -139,9 +150,9 @@ export default function ToolsPage() {
         </div>
 
         {/* Subtle Deep Entry to Appeal Page */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-5 py-4 text-xs text-slate-600 shadow-card">
           <span>账号已遇到 180 天暂停、停用、被盗或 BM 受限等异常情况？</span>
-          <Link href="/support/appeal" className="font-semibold text-cobalt hover:underline">
+          <Link href="/support/appeal" className="font-semibold text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700">
             查看账号异常申诉与救援支持 →
           </Link>
         </div>

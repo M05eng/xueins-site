@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 interface ScoreGaugeProps {
   score: number;
@@ -11,19 +11,17 @@ interface ScoreGaugeProps {
 
 function getTone(score: number) {
   if (score >= 80) {
-    return { from: "#60A5FA", to: "#1E4ED8", glow: "rgba(59, 130, 246, 0.38)" };
+    return { color: "#1E4ED8", glow: "rgba(30, 78, 216, 0.32)" };
   }
   if (score >= 55) {
-    return { from: "#FBBF24", to: "#D97706", glow: "rgba(245, 158, 11, 0.32)" };
+    return { color: "#B45309", glow: "rgba(180, 83, 9, 0.26)" };
   }
-  return { from: "#FB7185", to: "#E11D48", glow: "rgba(244, 63, 94, 0.32)" };
+  return { color: "#BE123C", glow: "rgba(190, 18, 60, 0.26)" };
 }
 
 export default function ScoreGauge({ score, dark = false, size = 104, ariaLabel }: ScoreGaugeProps) {
   const safeScore = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
   const [animatedScore, setAnimatedScore] = useState(0);
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const gradientId = `score-gauge-${uid}`;
   const tone = getTone(safeScore);
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
@@ -63,12 +61,6 @@ export default function ScoreGauge({ score, dark = false, size = 104, ariaLabel 
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={tone.from} />
-            <stop offset="100%" stopColor={tone.to} />
-          </linearGradient>
-        </defs>
         <circle
           cx="60"
           cy="60"
@@ -82,7 +74,7 @@ export default function ScoreGauge({ score, dark = false, size = 104, ariaLabel 
           cy="60"
           r={radius}
           fill="none"
-          stroke={`url(#${gradientId})`}
+          stroke={tone.color}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}

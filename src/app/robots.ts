@@ -17,11 +17,11 @@ export default function robots(): MetadataRoute.Robots {
   const disallow = ["/admin", "/api/"];
   return {
     rules: [
-      {
-        userAgent: SEARCH_AND_AI_CRAWLERS,
+      ...SEARCH_AND_AI_CRAWLERS.map((userAgent) => ({
+        userAgent,
         allow: "/",
         disallow,
-      },
+      })),
       {
         userAgent: "*",
         allow: "/",

@@ -17,7 +17,6 @@ export default function HomePage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <div className="hero-cobalt-glow absolute inset-0" />
           <div className="hero-perspective-grid" />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-obsidian" />
         </div>
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-5xl text-center">
@@ -25,7 +24,7 @@ export default function HomePage() {
               <span className="h-1.5 w-1.5 rounded-full bg-cobalt shadow-[0_0_14px_rgba(30,78,216,0.9)]" />
               面向外贸工厂 · 跨境电商 · 个人创业者
             </div>
-            <h1 className="mt-6 text-balance text-3xl font-bold leading-[1.15] tracking-[-0.035em] text-white sm:text-5xl lg:whitespace-nowrap lg:text-[44px]">
+            <h1 className="mx-auto mt-6 max-w-5xl text-3xl font-bold leading-[1.15] tracking-[-0.035em] text-white sm:text-5xl lg:whitespace-nowrap lg:text-[44px]">
               大头哥讲ins：Instagram 自然流实战手册
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
@@ -51,17 +50,17 @@ export default function HomePage() {
               <h2 className="text-2xl font-bold tracking-tight text-obsidian">实战知识库精选</h2>
               <p className="mt-1 text-sm text-slate-600">持续更新的 Instagram 自然流一线实操笔记</p>
             </div>
-            <Link href="/knowledge" className="text-sm font-semibold text-cobalt hover:underline">
+            <Link href="/knowledge" className="text-sm font-semibold text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700">
               查看全部 →
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid auto-rows-fr gap-6 md:grid-cols-3">
             {knowledge.map((item) => (
               <Link
                 key={item.slug}
                 href={`/knowledge/${item.slug}`}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-cobalt/40 hover:shadow-sm"
+                className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-cobalt/30 hover:shadow-card-hover"
               >
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="rounded bg-velvet px-2.5 py-1 font-medium text-obsidian">
@@ -75,7 +74,9 @@ export default function HomePage() {
                 <p className="mt-2.5 flex-1 text-xs leading-relaxed text-slate-600">
                   {item.summary}
                 </p>
-                <div className="mt-4 text-xs font-semibold text-cobalt">阅读全文 · {item.readTime} →</div>
+                <div className="mt-4 text-xs font-semibold tabular-nums text-cobalt">
+                  阅读全文 · {item.readTime} →
+                </div>
               </Link>
             ))}
           </div>
@@ -90,17 +91,17 @@ export default function HomePage() {
               <h2 className="text-2xl font-bold tracking-tight text-obsidian">INS 行业新闻速递</h2>
               <p className="mt-1 text-sm text-slate-600">追踪海外一手算法与平台政策变化 · 大头哥实战解读</p>
             </div>
-            <Link href="/news" className="text-sm font-semibold text-cobalt hover:underline">
+            <Link href="/news" className="text-sm font-semibold text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700">
               全部资讯 →
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
+          <div className="mt-8 grid auto-rows-fr gap-6 md:grid-cols-2">
             {news.map((item) => (
               <Link
                 key={item.slug}
                 href={`/news/${item.slug}`}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-cobalt/40"
+                className="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-cobalt/30 hover:shadow-card-hover"
               >
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="font-medium text-cobalt">{item.category}</span>

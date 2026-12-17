@@ -59,7 +59,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-obsidian text-xs font-bold tracking-tight text-white">
@@ -79,9 +79,9 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     active
-                      ? "bg-slate-100 text-cobalt"
+                      ? "bg-[#EEF4FF] text-cobalt"
                       : "text-slate-600 hover:bg-slate-50 hover:text-obsidian"
                   }`}
                 >
@@ -98,7 +98,7 @@ export default function Navbar() {
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav"
               onClick={() => setMobileOpen((open) => !open)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-cobalt hover:text-cobalt md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200/80 text-slate-700 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt hover:text-cobalt md:hidden"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -110,7 +110,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={logout}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-obsidian"
+                  className="rounded-lg border border-slate-200/80 px-3 py-1.5 text-xs font-medium text-slate-600 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt/30 hover:text-obsidian"
                 >
                   退出
                 </button>
@@ -119,14 +119,14 @@ export default function Navbar() {
               <>
                 <Link
                   href="/tools"
-                  className="hidden rounded-full border border-slate-200 bg-velvet px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums sm:inline-block"
+                  className="hidden rounded-full border border-slate-200/80 bg-velvet px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt/30 sm:inline-block"
                 >
                   今日免费 <span className="font-bold text-cobalt">{remaining}/5</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
-                  className="rounded-lg bg-obsidian px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-cobalt"
+                  className="rounded-lg bg-cobalt px-3.5 py-1.5 text-xs font-semibold text-white shadow-[0_10px_24px_-14px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-blue-700"
                 >
                   登录 / 注册
                 </button>
@@ -147,9 +147,9 @@ export default function Navbar() {
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                      className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         active
-                          ? "bg-slate-100 text-cobalt"
+                          ? "bg-[#EEF4FF] text-cobalt"
                           : "text-slate-600 hover:bg-slate-50 hover:text-obsidian"
                       }`}
                     >
@@ -162,7 +162,7 @@ export default function Navbar() {
                 <Link
                   href="/tools"
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 block rounded-lg border border-slate-200 bg-velvet px-3 py-2.5 text-sm font-medium text-slate-700"
+                  className="mt-2 block rounded-lg border border-slate-200/80 bg-velvet px-3 py-2.5 text-sm font-medium text-slate-700 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
                   今日免费检测 <span className="font-bold text-cobalt">{remaining}/5</span>
                 </Link>

@@ -38,7 +38,7 @@ export default function ArticleReader({ html, faqs = [] }: ArticleReaderProps) {
             type="button"
             aria-pressed={readingSize === "standard"}
             onClick={() => setReadingSize("standard")}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200 ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               readingSize === "standard"
                 ? "bg-white text-obsidian shadow-[0_2px_8px_rgba(15,23,42,0.1)]"
                 : "text-slate-500 hover:text-obsidian"
@@ -50,7 +50,7 @@ export default function ArticleReader({ html, faqs = [] }: ArticleReaderProps) {
             type="button"
             aria-pressed={readingSize === "comfortable"}
             onClick={() => setReadingSize("comfortable")}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200 ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               readingSize === "comfortable"
                 ? "bg-white text-obsidian shadow-[0_2px_8px_rgba(15,23,42,0.1)]"
                 : "text-slate-500 hover:text-obsidian"
@@ -89,7 +89,7 @@ export default function ArticleReader({ html, faqs = [] }: ArticleReaderProps) {
               const open = openIndex === index;
               const panelId = `${faqPrefix}-faq-panel-${index}`;
               return (
-                <div key={index} className="overflow-hidden rounded-2xl bg-velvet">
+                <div key={index} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-velvet shadow-sm">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -106,7 +106,7 @@ export default function ArticleReader({ html, faqs = [] }: ArticleReaderProps) {
                       </span>
                     </span>
                     <span
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm transition-transform duration-300 ${
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                         open ? "rotate-180 text-cobalt" : ""
                       }`}
                     >
@@ -116,7 +116,7 @@ export default function ArticleReader({ html, faqs = [] }: ArticleReaderProps) {
                   <div
                     id={panelId}
                     aria-hidden={!open}
-                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                       open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                     }`}
                   >

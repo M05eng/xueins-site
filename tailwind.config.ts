@@ -14,8 +14,27 @@ const config: Config = {
         velvet: "#F6F7F9",
       },
       fontFamily: {
-        sans: ['"Noto Sans SC"', '"Inter"', "system-ui", "-apple-system", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: [
+          '"Inter"',
+          '"Noto Sans SC"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei"',
+          "system-ui",
+          "sans-serif",
+        ],
+        mono: [
+          '"JetBrains Mono"',
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace",
+        ],
+      },
+      boxShadow: {
+        card: "0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 46px -30px rgba(15, 23, 42, 0.2), 0 10px 28px -24px rgba(30, 78, 216, 0.16)",
+        "card-hover":
+          "0 2px 4px rgba(15, 23, 42, 0.05), 0 26px 68px -36px rgba(15, 23, 42, 0.28), 0 16px 40px -28px rgba(30, 78, 216, 0.22)",
+        toast: "0 24px 70px -28px rgba(0, 0, 0, 0.55)",
       },
     },
   },

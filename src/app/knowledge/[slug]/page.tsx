@@ -65,7 +65,7 @@ export default function KnowledgeDetailPage({ params }: { params: { slug: string
       : null;
 
   return (
-    <article className="bg-white py-14">
+    <article className="bg-white py-16 sm:py-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
@@ -77,7 +77,10 @@ export default function KnowledgeDetailPage({ params }: { params: { slug: string
         />
       )}
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <Link href="/knowledge" className="text-xs font-medium text-cobalt hover:underline">
+        <Link
+          href="/knowledge"
+          className="text-xs font-medium text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700"
+        >
           ← 返回实战知识库
         </Link>
 
@@ -89,11 +92,11 @@ export default function KnowledgeDetailPage({ params }: { params: { slug: string
           <span>预计阅读 {article.readTime}</span>
         </div>
 
-        <h1 className="mt-4 text-2xl font-bold leading-tight text-obsidian sm:text-3xl">
+        <h1 className="mt-4 text-2xl font-bold leading-tight tracking-tight text-obsidian sm:text-3xl">
           {article.title}
         </h1>
 
-        <div className="mt-6 rounded-xl border-l-4 border-cobalt bg-velvet p-4 text-sm leading-relaxed text-slate-700">
+        <div className="mt-6 rounded-xl border border-slate-200/80 border-l-4 border-l-cobalt bg-velvet p-4 text-sm leading-relaxed text-slate-700 shadow-sm">
           <span className="font-semibold text-obsidian">省流结论：</span>
           {article.summary}
         </div>

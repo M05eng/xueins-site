@@ -69,7 +69,7 @@ export default function NewsDetailPage({ params }: { params: { slug: string } })
       : null;
 
   return (
-    <article className="bg-white py-14">
+    <article className="bg-white py-16 sm:py-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
@@ -81,7 +81,10 @@ export default function NewsDetailPage({ params }: { params: { slug: string } })
         />
       )}
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <Link href="/news" className="text-xs font-medium text-cobalt hover:underline">
+        <Link
+          href="/news"
+          className="text-xs font-medium text-cobalt transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-blue-700"
+        >
           ← 返回 INS 行业新闻
         </Link>
         <div className="mt-6 flex items-center gap-3 text-xs text-slate-500">
@@ -89,10 +92,12 @@ export default function NewsDetailPage({ params }: { params: { slug: string } })
           <span className="tabular-nums">{article.date}</span>
           {article.sourceNote && <span>{article.sourceNote}</span>}
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-obsidian sm:text-3xl">{article.title}</h1>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight text-obsidian sm:text-3xl">
+          {article.title}
+        </h1>
 
         {article.datougeTake && (
-          <div className="mt-6 rounded-xl border-l-4 border-cobalt bg-blue-50/70 p-4 text-sm leading-relaxed text-obsidian">
+          <div className="mt-6 rounded-xl border border-blue-100/80 border-l-4 border-l-cobalt bg-blue-50/90 p-4 text-sm leading-relaxed text-obsidian shadow-sm">
             <div className="text-xs font-bold text-cobalt">大头哥实战解读</div>
             <p className="mt-1">{article.datougeTake}</p>
           </div>

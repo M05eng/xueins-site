@@ -1016,7 +1016,7 @@ export default function AdminPage() {
                 </div>
               )}
               <p className="min-w-[220px] flex-1 text-[11px] leading-5 text-slate-500">
-                单篇：点击每篇文章右侧的“生成封面 / 换封面”；批量：点击右上角“为无封面文章补封面”。风格会同时作用于单篇和批量，图中会避开文字与 Logo。
+                单篇：点击每篇文章右侧的“生成封面 / 换封面”；批量：点击右上角“为无封面文章补封面”。所有风格都会加入 Instagram 内容属性（Reels 竖屏框、主页网格、互动气泡等），但不使用官方 Logo 或字样。
               </p>
             </div>
           </div>

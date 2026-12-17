@@ -24,7 +24,7 @@ export const COVER_STYLE_PRESETS = [
     id: "tech-3d",
     label: "3D 科技抽象",
     prompt:
-      "3D abstract geometric forms, glass and brushed metal, deep cobalt and cyan glow, fine data-grid motifs, high-end technology visualization, dramatic dark studio lighting",
+      "3D abstract geometric forms, glass and brushed metal, deep cobalt and cyan glow, fine data-grid motifs, high-end technology visualization, dramatic dark studio lighting, featuring Instagram-native content motifs such as a floating vertical Reels frame, profile grid tiles, story rings, engagement notification bubbles, and a phone or camera silhouette",
   },
   {
     id: "warm-lifestyle",
@@ -36,7 +36,7 @@ export const COVER_STYLE_PRESETS = [
     id: "flat-illustration",
     label: "扁平插画",
     prompt:
-      "modern flat vector editorial illustration, bold but restrained colors, geometric shapes, clean minimal lines, magazine poster composition",
+      "modern flat vector editorial illustration, bold but restrained colors, geometric shapes, clean minimal lines, magazine poster composition, featuring Instagram-native content creation motifs: a vertical Reels video frame, profile grid, story rings, engagement bubble icons, camera and phone silhouettes, and a creator desk",
   },
 ] as const;
 
@@ -76,6 +76,7 @@ export function buildCoverPrompt(input: {
     `Context: ${summary}.`,
     `Category: ${input.category}.`,
     `Art direction: ${artDirection}.`,
+    "Platform context: this is an Instagram growth publication. The image must include at least one clearly recognizable Instagram-related visual cue integrated into the scene, such as a vertical Reels or Stories frame, profile grid, story ring, engagement notification bubbles, camera/phone silhouette, or creator analytics desk. Do not reproduce the official Instagram logo or wordmark.",
     "Visual rules: no text, no words, no lettering, no logos, no watermarks, square 1:1 composition, high-end and original, no people unless the article topic requires a human subject.",
   ].join(" ");
 }

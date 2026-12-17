@@ -149,6 +149,33 @@ function sanitizeImageError(message: string) {
   return scrubbed.replace(/\s+/g, " ").trim().slice(0, 500);
 }
 
+type ImageProtocol = "openai" | "dashscope";
+
+function resolveImageProtocol(baseUrl: string, model: string): ImageProtocol {
+  const forced = process.env.IMAGE_API_PROTOCOL?.trim().toLowerCase();
+  if (forced === "dashscope") return "dashscope";
+  if (forced === "openai") return "openai";
+  if (!model.startsWith("qwen-image")) return "openai";
+  try {
+    const host = new URL(baseUrl).hostname;
+    return /(^|\.)(aliyuncs\.com|qianwenaiapi\.com)$/i.test(host)
+      ? "dashscope"
+      : "openai";
+  } catch {
+    return "openai";
+  }
+}
+
+function resolveDashScopeNativeBase(baseUrl: string) {
+  const normalized = baseUrl.replace(/\/$/, "");
+  const compatibleSuffix = "/compatible-mode/v1";
+  if (normalized.endsWith(compatibleSuffix)) {
+    return `${normalized.slice(0, -compatibleSuffix.length)}/api/v1`;
+  }
+  if (normalized.endsWith("/api/v1")) return normalized;
+  return `${normalized}/api/v1`;
+}
+
 export async function generateCoverImageDetailed(
   prompt: string,
   slug: string
@@ -161,21 +188,45 @@ export async function generateCoverImageDetailed(
     ""
   );
   const model = process.env.IMAGE_MODEL || "dall-e-3";
+  const protocol = resolveImageProtocol(baseUrl, model);
+  const endpoint =
+    protocol === "dashscope"
+      ? `${resolveDashScopeNativeBase(baseUrl)}/services/aigc/multimodal-generation/generation`
+      : `${baseUrl}/images/generations`;
 
   try {
-    const res = await fetch(`${baseUrl}/images/generations`, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        model,
-        prompt,
-        n: 1,
-        size: "1024x1024",
-        response_format: "b64_json",
-      }),
+      body: JSON.stringify(
+        protocol === "dashscope"
+          ? {
+              model,
+              input: {
+                messages: [
+                  {
+                    role: "user",
+                    content: [{ text: prompt }],
+                  },
+                ],
+              },
+              parameters: {
+                n: 1,
+                size: "1024*1024",
+                response_format: "b64_json",
+              },
+            }
+          : {
+              model,
+              prompt,
+              n: 1,
+              size: "1024x1024",
+              response_format: "b64_json",
+            }
+      ),
       signal: AbortSignal.timeout(240000),
     });
 
@@ -184,29 +235,58 @@ export async function generateCoverImageDetailed(
       const detail = sanitizeImageError(extractProviderError(raw));
       console.error("[image] provider error", {
         status: res.status,
-        baseUrl,
+        endpoint,
+        protocol,
         model,
         detail,
       });
       return {
-        error: `图片服务返回 HTTP ${res.status}${detail ? `：${detail}` : ""}（接口 ${baseUrl}，模型 ${model}）`,
+        error: `图片服务返回 HTTP ${res.status}${detail ? `：${detail}` : ""}（接口 ${endpoint}，模型 ${model}）`,
       };
     }
 
-    const data = (await res.json()) as {
-      data?: Array<{ b64_json?: string; url?: string }>;
-    };
-    const b64 = data.data?.[0]?.b64_json;
-    if (!b64) {
-      const url = data.data?.[0]?.url;
-      if (url) return { image: url };
+    const data = (await res.json()) as unknown;
+    let imageSource: string | undefined;
+
+    if (protocol === "dashscope") {
+      const native = data as {
+        output?: {
+          choices?: Array<{
+            message?: { content?: Array<{ image?: string }> };
+          }>;
+        };
+      };
+      const content = native.output?.choices?.[0]?.message?.content;
+      imageSource = Array.isArray(content)
+        ? content.find((item) => typeof item?.image === "string")?.image
+        : undefined;
+    } else {
+      const openai = data as {
+        data?: Array<{ b64_json?: string; url?: string }>;
+      };
+      imageSource = openai.data?.[0]?.b64_json || openai.data?.[0]?.url;
+    }
+
+    if (!imageSource) {
       const detail = sanitizeImageError(extractProviderError(JSON.stringify(data)));
-      console.error("[image] missing image payload", { baseUrl, model, detail });
+      console.error("[image] missing image payload", {
+        endpoint,
+        protocol,
+        model,
+        detail,
+      });
       return {
-        error: `图片服务没有返回图片数据${detail ? `：${detail}` : ""}（接口 ${baseUrl}，模型 ${model}）`,
+        error: `图片服务没有返回图片数据${detail ? `：${detail}` : ""}（接口 ${endpoint}，模型 ${model}）`,
       };
     }
 
+    if (/^https?:\/\//i.test(imageSource)) {
+      return { image: imageSource };
+    }
+
+    const b64 = imageSource.startsWith("data:")
+      ? imageSource.slice(imageSource.indexOf(",") + 1)
+      : imageSource;
     const uploadDir = path.join(process.cwd(), "public", "uploads", "covers");
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
     const safeName = `${slug.replace(/[^a-z0-9-]/gi, "")}-${Date.now()}.png`;
@@ -219,9 +299,14 @@ export async function generateCoverImageDetailed(
       : error instanceof Error
       ? sanitizeImageError(error.message)
       : "未知网络错误";
-    console.error("[image] generation failed", { baseUrl, model, reason });
+    console.error("[image] generation failed", {
+      endpoint,
+      protocol,
+      model,
+      reason,
+    });
     return {
-      error: `图片生成请求失败：${reason}（接口 ${baseUrl}，模型 ${model}）`,
+      error: `图片生成请求失败：${reason}（接口 ${endpoint}，模型 ${model}）`,
     };
   }
 }

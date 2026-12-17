@@ -2,6 +2,7 @@ declare global {
   interface Window {
     dataLayer?: Array<Record<string, unknown>>;
     _hmt?: unknown[][];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -28,6 +29,10 @@ export function trackEvent(name: string, params: AnalyticsEventParams = {}) {
       String(label),
       params.value ?? 1,
     ]);
+
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params);
+    }
   } catch {
     // Analytics must never break the UI.
   }
@@ -38,6 +43,13 @@ export function trackPageView(path: string) {
   try {
     window._hmt = window._hmt || [];
     window._hmt.push(["_trackPageview", path]);
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "page_view", {
+        page_path: path,
+        page_location: window.location.href,
+        page_title: document.title,
+      });
+    }
   } catch {
     // Analytics must never break the UI.
   }

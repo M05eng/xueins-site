@@ -9,6 +9,8 @@ const BAIDU_ANALYTICS_ID =
   process.env.NEXT_PUBLIC_BAIDU_ANALYTICS_ID ||
   "ae7dffe39b92422c8d578251de679a44";
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-KQGXD99M";
+const GA_MEASUREMENT_ID =
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-HDR7XB9WQC";
 
 function requestUrl(input: string | URL | Request) {
   if (typeof input === "string") return input;
@@ -70,15 +72,32 @@ export default function SiteAnalytics() {
     };
   }, []);
 
-  if (!GTM_ID && !BAIDU_ANALYTICS_ID) return null;
+  if (!GTM_ID && !BAIDU_ANALYTICS_ID && !GA_MEASUREMENT_ID) return null;
 
   const gtmScript = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(
     GTM_ID
   )});`;
   const baiduScript = `var _hmt = _hmt || [];(function(){var hm=document.createElement("script");hm.src="https://hm.baidu.com/hm.js?${BAIDU_ANALYTICS_ID}";var s=document.getElementsByTagName("script")[0];s.parentNode.insertBefore(hm,s);})();`;
+  const gaInitScript = `window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); }; window.gtag('js', new Date()); window.gtag('config', ${JSON.stringify(
+    GA_MEASUREMENT_ID
+  )});`;
 
   return (
     <>
+      {GA_MEASUREMENT_ID && (
+        <>
+          <Script
+            id="ga4-loader"
+            strategy="afterInteractive"
+            src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+          />
+          <Script
+            id="ga4-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{ __html: gaInitScript }}
+          />
+        </>
+      )}
       {GTM_ID && (
         <>
           <Script

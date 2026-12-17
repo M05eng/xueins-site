@@ -18,6 +18,7 @@ export interface ArticleMeta {
   summary: string;
   readTime: string;
   coverImage?: string;
+  coverAspect?: "1:1" | "16:9";
   sourceNote?: string;
   datougeTake?: string;
   faqs?: FaqItem[];
@@ -53,6 +54,10 @@ export function getAllArticles(type: ContentType): ArticleMeta[] {
       summary: String(data.summary || ""),
       readTime: String(data.readTime || "4 分钟"),
       coverImage: data.coverImage ? String(data.coverImage) : undefined,
+      coverAspect:
+        data.coverAspect === "16:9" || data.coverAspect === "1:1"
+          ? data.coverAspect
+          : undefined,
       sourceNote: data.sourceNote ? String(data.sourceNote) : undefined,
       datougeTake: data.datougeTake ? String(data.datougeTake) : undefined,
       faqs: Array.isArray(data.faqs) ? data.faqs : [],
@@ -76,6 +81,10 @@ export function getArticleBySlug(type: ContentType, slug: string): Article | nul
     summary: String(data.summary || ""),
     readTime: String(data.readTime || "4 分钟"),
     coverImage: data.coverImage ? String(data.coverImage) : undefined,
+    coverAspect:
+      data.coverAspect === "16:9" || data.coverAspect === "1:1"
+        ? data.coverAspect
+        : undefined,
     sourceNote: data.sourceNote ? String(data.sourceNote) : undefined,
     datougeTake: data.datougeTake ? String(data.datougeTake) : undefined,
     faqs: Array.isArray(data.faqs) ? data.faqs : [],
@@ -115,7 +124,8 @@ export function saveArticle(
 export function updateArticleCover(
   type: ContentType,
   slug: string,
-  coverImage: string
+  coverImage: string,
+  coverAspect?: "1:1" | "16:9"
 ): boolean {
   const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
   if (!safeSlug) return false;
@@ -125,6 +135,7 @@ export function updateArticleCover(
   const raw = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(raw);
   data.coverImage = coverImage;
+  if (coverAspect) data.coverAspect = coverAspect;
   fs.writeFileSync(filePath, matter.stringify(content, data), "utf-8");
   return true;
 }

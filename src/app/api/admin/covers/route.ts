@@ -7,6 +7,8 @@ import {
   DEFAULT_COVER_STYLE_ID,
   isCoverStyleId,
   buildCoverPrompt,
+  getCoverAspect,
+  getCoverStyleSize,
 } from "@/lib/cover-styles";
 
 export async function POST(req: Request) {
@@ -61,7 +63,8 @@ export async function POST(req: Request) {
         styleId,
         customStyle,
       }),
-      `${targetType}-${article.slug}`
+      `${targetType}-${article.slug}`,
+      getCoverStyleSize(styleId)
     );
     if (!result.image) {
       return NextResponse.json(
@@ -74,7 +77,12 @@ export async function POST(req: Request) {
     }
     const coverImage = result.image;
 
-    const updated = updateArticleCover(targetType, article.slug, coverImage);
+    const updated = updateArticleCover(
+      targetType,
+      article.slug,
+      coverImage,
+      getCoverAspect(styleId)
+    );
     if (!updated) {
       return NextResponse.json({ error: "封面写入文章失败" }, { status: 500 });
     }

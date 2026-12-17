@@ -178,7 +178,8 @@ function resolveDashScopeNativeBase(baseUrl: string) {
 
 export async function generateCoverImageDetailed(
   prompt: string,
-  slug: string
+  slug: string,
+  size = "1024x1024"
 ): Promise<CoverImageResult> {
   const apiKey = process.env.IMAGE_API_KEY?.trim();
   if (!apiKey) return { error: "IMAGE_API_KEY 未配置" };
@@ -215,7 +216,7 @@ export async function generateCoverImageDetailed(
               },
               parameters: {
                 n: 1,
-                size: "1024*1024",
+                size: size.replace("x", "*"),
                 response_format: "b64_json",
               },
             }
@@ -223,7 +224,7 @@ export async function generateCoverImageDetailed(
               model,
               prompt,
               n: 1,
-              size: "1024x1024",
+              size,
               response_format: "b64_json",
             }
       ),

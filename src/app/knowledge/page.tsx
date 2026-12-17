@@ -31,7 +31,9 @@ export default function KnowledgeListPage() {
                 <img
                   src={a.coverImage}
                   alt={a.title}
-                  className="mb-4 h-40 w-full rounded-xl object-cover"
+                  className={`mb-4 w-full rounded-xl object-cover ${
+                    a.coverAspect === "16:9" ? "aspect-video" : "h-40"
+                  }`}
                 />
               )}
               <div className="flex items-center justify-between text-xs text-slate-500">

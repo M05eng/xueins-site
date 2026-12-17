@@ -801,7 +801,7 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
   if (isPrivate || isBogon) {
     networkType = "内网 / 保留地址";
   } else if (residentialVerdict === "真住宅") {
-    networkType = "住宅宽带（真住宅四关通过）";
+    networkType = "住宅宽带 · 多维核验通过";
   } else if (isHosting || ipTypeKey === "datacenter") {
     networkType = `数据中心 / 机房段${cloudProvider ? `（${cloudProvider}）` : ""}`;
   } else if (isMobile || ipTypeKey === "mobile") {
@@ -809,14 +809,14 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
   } else if (residentialVerdict === "无法确认") {
     networkType =
       ipTypeKey === "residential" || /住宅|家宽/.test(ipTypeLabel)
-        ? "住宅家宽候选（真住宅四关无法确认）"
+        ? "住宅家宽候选 · 多维核验待确认"
         : `${ipTypeLabel || "非住宅网络"}（属性无法确认）`;
   } else if (residentialVerdict === "不是住宅") {
-    networkType = ipTypeLabel ? `${ipTypeLabel}（非住宅）` : "非住宅网络（真住宅四关未通过）";
+    networkType = ipTypeLabel ? `${ipTypeLabel}（非住宅）` : "非住宅网络 · 多维核验未通过";
   } else if (ipTypeLabel) {
     networkType =
       ipTypeKey === "residential" || /住宅|家宽/.test(ipTypeLabel)
-        ? "住宅家宽候选（真住宅四关未核验）"
+        ? "住宅家宽候选 · 多维核验未完成"
         : ipTypeLabel;
   }
 
@@ -889,20 +889,20 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
   }
 
   const providerRiskBits: string[] = [];
-  if (abuseScore !== null && abuseScore >= 25) providerRiskBits.push(`AbuseIPDB ${Math.round(abuseScore)}%`);
+  if (abuseScore !== null && abuseScore >= 25) providerRiskBits.push(`历史滥用置信度 ${Math.round(abuseScore)}%`);
   if (fraudScore !== null && fraudScore >= 30) {
-    providerRiskBits.push(`IPQS 欺诈分 ${Math.round(fraudScore)}/100`);
+    providerRiskBits.push(`综合欺诈评分 ${Math.round(fraudScore)}/100`);
   }
   if (proxyCheckRisk !== null && proxyCheckRisk >= 25) {
-    providerRiskBits.push(`ProxyCheck 风险 ${Math.round(proxyCheckRisk)}/100`);
+    providerRiskBits.push(`代理风险指数 ${Math.round(proxyCheckRisk)}/100`);
   }
   if (ipqcRiskScore !== null && ipqcRiskScore >= 40) {
-    providerRiskBits.push(`IPQC 风控分 ${Math.round(ipqcRiskScore)}/100`);
+    providerRiskBits.push(`风控评分 ${Math.round(ipqcRiskScore)}/100`);
   }
-  if (ipqcInsufficientEvidence) providerRiskBits.push("IPQC 证据不足");
-  if (ipqsRecentAbuse) providerRiskBits.push("IPQS 近期滥用标记");
-  if (ipqsBot) providerRiskBits.push("IPQS Bot 标记");
-  if (isAbuser) providerRiskBits.push("IPQC 滥用标记");
+  if (ipqcInsufficientEvidence) providerRiskBits.push("多维核验证据不足");
+  if (ipqsRecentAbuse) providerRiskBits.push("近期滥用标记");
+  if (ipqsBot) providerRiskBits.push("自动化流量标记");
+  if (isAbuser) providerRiskBits.push("滥用行为标记");
   if (maliciousHitCount === 0 && mailPolicyHitList.length > 0) {
     providerRiskBits.push(`邮件策略提示 ${mailPolicyHitList.length} 项（不扣分）`);
   }
@@ -919,11 +919,11 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
     recommendations.push(
       "实时多源风险接口暂不可用，本次分数仅按保守基线生成，不能据此判断节点可长期使用。",
       "请稍后重试；恢复数据源前不要用该结果执行新号注册、切换节点或高频互动。",
-      "若必须继续运营，请优先复核真实住宅四关与恶意 DNSBL 结果，并保持现有节点不变。"
+      "若必须继续运营，请优先复核住宅属性多维核验与恶意 DNSBL 结果，并保持现有节点不变。"
     );
   } else if (residentialVerdict === "真住宅" && finalScore >= 80) {
     recommendations.push(
-      "IPQC 真住宅四关全部通过，已返回的多源风险结果未见恶意命中，可作为跨境 Instagram 的日常登录与发布环境。",
+      "住宅属性多维核验全部通过，已返回的多源风险结果未见恶意命中，可作为跨境 Instagram 的日常登录与发布环境。",
       "保持设备时区、语言与出口属地一致，避免出现“网络在欧美、设备在东八区”的矛盾信号。",
       "节点需长期固定、专号专用，避免多人共享或频繁切换国家 / 城市。"
     );
@@ -952,11 +952,11 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
       primary =
         "该 IP 属于移动蜂窝共享出口，不等于真住宅宽带；不建议作为需要长期固定的跨境运营节点。";
     } else if (abuseScore !== null && abuseScore >= 25) {
-      primary = `AbuseIPDB 滥用置信度为 ${Math.round(abuseScore)}%，历史滥用记录会显著提高平台风控概率。`;
+      primary = `历史滥用置信度为 ${Math.round(abuseScore)}%，历史滥用记录会显著提高平台风控概率。`;
     } else if (fraudScore !== null && fraudScore >= 50) {
-      primary = `IPQualityScore 欺诈分为 ${Math.round(fraudScore)}/100，存在较高代理或滥用风险。`;
+      primary = `综合欺诈评分为 ${Math.round(fraudScore)}/100，存在较高代理或滥用风险。`;
     } else if (proxyCheckRisk !== null && proxyCheckRisk >= 50) {
-      primary = `ProxyCheck 风险分为 ${Math.round(proxyCheckRisk)}/100，属于需要谨慎对待的出口。`;
+      primary = `代理风险指数为 ${Math.round(proxyCheckRisk)}/100，属于需要谨慎对待的出口。`;
     } else if (!hasScoreData) {
       primary =
         "纯净度评分数值缺失，无法完成多源综合评分；请稍后复测，不要仅凭黑名单结果判断节点可用性。";
@@ -965,10 +965,10 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
         "RIR 登记国与地理定位国不一致，疑似广播 / 非原生出口；建议更换为登记与落地一致的节点。";
     } else if (residentialVerdict === "无法确认") {
       primary =
-        "真住宅四关未能全部确认，住宅属性证据不足；建议更换可完成四关核验的固定节点。";
+        "住宅属性尚未全部通过多维核验，证据不足；建议更换可完成多维住宅核验的固定节点。";
     } else if (!residentialVerdict) {
       primary =
-        "真住宅四关核验未完成，无法确认住宅属性；建议稍后复测后再决定是否用于账号运营。";
+        "住宅属性的多维核验尚未完成，暂无法确认住宅属性；建议稍后复测后再决定是否用于账号运营。";
     } else {
       primary = "综合纯净度未达到优质区间，节点仍存在需要复核的网络或风控信号。";
     }
@@ -982,8 +982,8 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
       (fraudScore !== null && fraudScore >= 70);
     const action =
       finalScore < 55 || isHosting || isMobile || severe
-        ? "建议更换为四关核验通过、低欺诈分且无恶意 DNSBL 命中的独享海外住宅固定线路，再进行账号操作。"
-        : "若必须使用，建议先小流量复测；优先更换为四关核验通过、无恶意黑名单命中的独享海外住宅固定线路。";
+        ? "建议更换为多维住宅核验通过、低欺诈分且无恶意 DNSBL 命中的独享海外住宅固定线路，再进行账号操作。"
+        : "若必须使用，建议先小流量复测；优先更换为多维住宅核验通过、无恶意黑名单命中的独享海外住宅固定线路。";
 
     recommendations.push(primary, action);
     recommendations.push(

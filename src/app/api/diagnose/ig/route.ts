@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { diagnoseIgAccount } from "@/lib/ai";
 import { getCurrentUser } from "@/lib/auth";
 import { getClientIp, getIpQuotaStatus, consumeIpQuota } from "@/lib/quota";
+import { InstagramDataError } from "@/lib/instagram";
 
 export async function POST(req: Request) {
   try {
@@ -35,6 +36,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...result, quota: updatedQuota });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "诊断失败";
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json(
+      { error: msg },
+      { status: e instanceof InstagramDataError ? e.status : 500 }
+    );
   }
 }

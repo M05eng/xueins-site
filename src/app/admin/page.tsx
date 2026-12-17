@@ -22,6 +22,7 @@ interface AdminArticle {
   title: string;
   date: string;
   category: string;
+  coverImage?: string;
 }
 
 interface KeyStatusResponse {
@@ -210,6 +211,8 @@ export default function AdminPage() {
   const [articlesLoading, setArticlesLoading] = useState(true);
   const [articlesError, setArticlesError] = useState("");
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  const [generatingCoverKey, setGeneratingCoverKey] = useState<string | null>(null);
+  const [generatingAllCovers, setGeneratingAllCovers] = useState(false);
 
   const showMessage = (text: string, tone: MessageTone = "info") => {
     setMsg(text);
@@ -333,6 +336,12 @@ export default function AdminPage() {
     : "loading";
   const imageUnavailable = keyStatus !== null && !keyStatus.image.configured;
   const llmUnavailable = keyStatus !== null && !keyStatus.llm.configured;
+  const imageReady = keyStatus?.image.configured === true;
+  const missingCoverArticles = (["knowledge", "news"] as const).flatMap((type) =>
+    articles[type]
+      .filter((article) => !article.coverImage)
+      .map((article) => ({ type, article }))
+  );
 
   const handleAutoFetchNews = async () => {
     setFetchingNews(true);
@@ -441,6 +450,80 @@ export default function AdminPage() {
       showMessage(e instanceof Error ? e.message : "删除失败", "error");
     } finally {
       setDeletingKey(null);
+    }
+  };
+
+  const requestCover = async (type: TargetType, article: AdminArticle) => {
+    const res = await adminFetch("/api/admin/covers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetType: type, slug: article.slug }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "封面生成失败");
+  };
+
+  const handleGenerateCover = async (type: TargetType, article: AdminArticle) => {
+    if (!imageReady) {
+      showMessage("请先配置 IMAGE_API_KEY 后再生成封面。", "error");
+      return;
+    }
+    const key = `${type}:${article.slug}`;
+    setGeneratingCoverKey(key);
+    setMsg("");
+    try {
+      await requestCover(type, article);
+      showMessage(`已为「${article.title}」生成封面。`, "success");
+      await loadArticles();
+    } catch (e: unknown) {
+      showMessage(e instanceof Error ? e.message : "封面生成失败", "error");
+    } finally {
+      setGeneratingCoverKey(null);
+    }
+  };
+
+  const handleGenerateAllCovers = async () => {
+    if (!imageReady) {
+      showMessage("请先配置 IMAGE_API_KEY 后再生成封面。", "error");
+      return;
+    }
+    if (missingCoverArticles.length === 0) {
+      showMessage("所有文章都已经有封面了。", "info");
+      return;
+    }
+
+    const pending = [...missingCoverArticles];
+    setGeneratingAllCovers(true);
+    setMsg("");
+    let succeeded = 0;
+    const failed: string[] = [];
+    try {
+      for (let i = 0; i < pending.length; i += 1) {
+        const { type, article } = pending[i];
+        setMsgTone("info");
+        setMsg(`正在生成封面 ${i + 1}/${pending.length}：${article.title}`);
+        try {
+          await requestCover(type, article);
+          succeeded += 1;
+        } catch (e: unknown) {
+          const message = e instanceof Error ? e.message : "封面生成失败";
+          if (message.includes("登录已过期")) throw e;
+          failed.push(article.title);
+        }
+      }
+      await loadArticles();
+      if (failed.length > 0) {
+        showMessage(
+          `已完成 ${succeeded}/${pending.length} 篇，失败 ${failed.length} 篇：${failed.slice(0, 3).join("、")}${failed.length > 3 ? "…" : ""}`,
+          "error"
+        );
+      } else {
+        showMessage(`已为 ${succeeded} 篇文章生成封面。`, "success");
+      }
+    } catch (e: unknown) {
+      showMessage(e instanceof Error ? e.message : "批量生成封面失败", "error");
+    } finally {
+      setGeneratingAllCovers(false);
     }
   };
 
@@ -786,18 +869,43 @@ export default function AdminPage() {
               <span className={SECTION_CLASS}>03 / Library</span>
               <h2 className="mt-2 text-lg font-bold text-white">已发布文章列表</h2>
               <p className="mt-1 text-[11px] text-slate-500">
-                当前共 {articles.knowledge.length + articles.news.length} 篇文章，可查看或删除。
+                当前共 {articles.knowledge.length + articles.news.length} 篇文章，可查看、生成封面或删除。
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void loadArticles()}
-              disabled={articlesLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:border-cobalt/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${articlesLoading ? "animate-spin" : ""}`} strokeWidth={1.8} />
-              刷新列表
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleGenerateAllCovers()}
+                disabled={
+                  !imageReady ||
+                  generatingAllCovers ||
+                  articlesLoading ||
+                  missingCoverArticles.length === 0
+                }
+                title={
+                  !imageReady
+                    ? "请先配置 IMAGE_API_KEY"
+                    : missingCoverArticles.length === 0
+                    ? "所有文章都已有封面"
+                    : undefined
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:border-cobalt/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.8} />
+                {generatingAllCovers
+                  ? "正在生成..."
+                  : `为无封面文章补封面 (${missingCoverArticles.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadArticles()}
+                disabled={articlesLoading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:border-cobalt/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${articlesLoading ? "animate-spin" : ""}`} strokeWidth={1.8} />
+                刷新列表
+              </button>
+            </div>
           </div>
 
           {articlesError && (
@@ -834,24 +942,51 @@ export default function AdminPage() {
                     </p>
                   )}
                   {articles[type].map((article) => {
-                    const deleteKey = `${type}:${article.slug}`;
+                    const articleKey = `${type}:${article.slug}`;
                     return (
                       <div
                         key={article.slug}
                         className="rounded-xl border border-slate-700/60 bg-slate-900/35 p-3 transition hover:border-slate-600"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
-                              <span className="tabular-nums">{article.date}</span>
-                              <span>·</span>
-                              <span>{article.category}</span>
-                            </div>
-                            <div className="mt-1 line-clamp-2 text-sm font-medium leading-6 text-slate-100">
-                              {article.title}
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            {article.coverImage && (
+                              <img
+                                src={article.coverImage}
+                                alt=""
+                                className="h-12 w-12 shrink-0 rounded-lg border border-slate-700 object-cover"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                                <span className="tabular-nums">{article.date}</span>
+                                <span>·</span>
+                                <span>{article.category}</span>
+                              </div>
+                              <div className="mt-1 line-clamp-2 text-sm font-medium leading-6 text-slate-100">
+                                {article.title}
+                              </div>
                             </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={
+                                generatingCoverKey === articleKey ||
+                                generatingAllCovers ||
+                                !imageReady
+                              }
+                              onClick={() => void handleGenerateCover(type, article)}
+                              title={imageReady ? undefined : "请先配置 IMAGE_API_KEY"}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-600/70 bg-slate-950/40 px-2.5 py-1.5 text-[11px] text-slate-300 transition hover:border-cobalt hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <ImageIcon className="h-3 w-3" strokeWidth={1.8} />
+                              {generatingCoverKey === articleKey
+                                ? "生成中"
+                                : article.coverImage
+                                ? "换封面"
+                                : "生成封面"}
+                            </button>
                             <Link
                               href={`/${type}/${article.slug}`}
                               target="_blank"
@@ -863,12 +998,12 @@ export default function AdminPage() {
                             </Link>
                             <button
                               type="button"
-                              disabled={deletingKey === deleteKey}
+                              disabled={deletingKey === articleKey}
                               onClick={() => void handleDelete(type, article)}
                               className="inline-flex items-center gap-1 rounded-lg border border-rose-400/20 bg-rose-400/10 px-2.5 py-1.5 text-[11px] text-rose-300 transition hover:border-rose-400/40 hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Trash2 className="h-3 w-3" strokeWidth={1.8} />
-                              {deletingKey === deleteKey ? "删除中" : "删除"}
+                              {deletingKey === articleKey ? "删除中" : "删除"}
                             </button>
                           </div>
                         </div>

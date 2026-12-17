@@ -13,6 +13,7 @@ function articleSummary(type: (typeof CONTENT_TYPES)[number]) {
     title: article.title,
     date: article.date,
     category: article.category,
+    coverImage: article.coverImage,
   }));
 }
 

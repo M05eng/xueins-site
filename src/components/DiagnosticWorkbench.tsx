@@ -20,10 +20,10 @@ const SCAN_MESSAGES: Record<Mode, string[]> = {
     "正在生成综合纯净度结论…",
   ],
   ig: [
-    "正在读取账号基础信号…",
-    "正在分析内容与流量结构…",
-    "正在计算优化优先级…",
-    "正在整理深度诊断报告…",
+    "正在抓取公开账号资料…",
+    "正在读取近期内容与互动数据…",
+    "正在调用模型分析内容与定位…",
+    "正在生成诊断与行动方向…",
   ],
 };
 
@@ -471,7 +471,8 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
               value={igHandle}
               disabled={loading}
               onChange={(e) => setIgHandle(e.target.value)}
-              placeholder="IG 账号句柄，如 @your_factory"
+              placeholder="IG 公开账号句柄，如 @your_factory"
+              aria-label="Instagram 公开账号句柄"
               className={inputClass}
             />
             <input
@@ -479,7 +480,8 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
               value={igViews}
               disabled={loading}
               onChange={(e) => setIgViews(e.target.value)}
-              placeholder="近期 Reels 平均播放（如 220）"
+              placeholder="近期 Reels 平均播放（可选，自报）"
+              aria-label="近期 Reels 平均播放，可选"
               className={inputClass}
             />
             <button
@@ -492,25 +494,9 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
             </button>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className={darkHero ? "text-slate-400" : "text-slate-500"}>快捷实测：</span>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runIgCheck("@cnc_factory_demo", "210")}
-              className={quickButtonClass}
-            >
-              示例：外贸工厂 200 播放卡点号
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runIgCheck("@dtc_brand_demo", "1850")}
-              className={quickButtonClass}
-            >
-              示例：跨境品牌低询盘号
-            </button>
-          </div>
+          <p className={`mt-3 text-xs leading-5 ${darkHero ? "text-slate-400" : "text-slate-500"}`}>
+            将抓取该账号的公开主页和近期公开内容，再调用模型生成内容说明、诊断与建议方向。私密账号或数据不足时会在结果中说明；真实抓取通常需要 30–90 秒。
+          </p>
 
           {loading && scanTarget === "ig" && (
             <ScanStatus progress={scanProgress} message={scanMessage} darkHero={darkHero} />
@@ -542,7 +528,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                 <div className="flex shrink-0 items-center gap-4">
                   <div className="text-right">
                     <div className={`text-[11px] ${metricLabelClass}`}>账号健康度综合评分</div>
-                    <div className="mt-1 text-[10px] tracking-[0.14em] text-slate-500">5 维加权</div>
+                    <div className="mt-1 text-[10px] tracking-[0.14em] text-slate-500">公开资料 + 模型分析</div>
                   </div>
                   <ScoreGauge
                     key={igResult.handle}
@@ -551,6 +537,34 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                     ariaLabel="账号健康度综合评分"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                {[
+                  ["粉丝", igResult.snapshot.followers],
+                  ["公开帖数", igResult.snapshot.posts],
+                  ["采样帖数", igResult.snapshot.sampledPosts],
+                  ["平均点赞", igResult.snapshot.avgLikes],
+                  ["平均评论", igResult.snapshot.avgComments],
+                  ["平均播放", igResult.snapshot.avgViews],
+                ].map(([label, value]) => (
+                  <div
+                    key={String(label)}
+                    className={`rounded-lg border p-3 transition-colors ${metricCardClass}`}
+                  >
+                    <div className={`text-[11px] ${metricLabelClass}`}>{label}</div>
+                    <div className={`mt-1 font-mono text-sm font-bold tabular-nums ${metricValueClass}`}>
+                      {typeof value === "number" ? value.toLocaleString("zh-CN") : "—"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className={`rounded-xl p-4 ${metricCardClass}`}>
+                <div className={`text-xs font-semibold ${suggestionTitleClass}`}>内容说明</div>
+                <p className={`mt-2 text-xs leading-6 ${metricNoteClass}`}>
+                  {igResult.contentSummary}
+                </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -574,6 +588,19 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                     </p>
                   </div>
                 ))}
+              </div>
+
+              <div className={`rounded-xl p-4 ${suggestionBoxClass}`}>
+                <div className={`flex items-center gap-2 text-xs font-semibold ${suggestionTitleClass}`}>
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-[#1E4ED8] shadow-[0_0_0_3px_rgba(78,125,224,0.16)]"
+                  />
+                  建议方向
+                </div>
+                <p className={`mt-2 text-xs leading-6 ${suggestionTextClass}`}>
+                  {igResult.direction}
+                </p>
               </div>
 
               <div className="space-y-2.5">
@@ -609,6 +636,13 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                   </div>
                 ))}
               </div>
+              <p className={`text-[11px] leading-5 ${disclaimerClass}`}>
+                {igResult.dataSource} · 分析时间{" "}
+                {new Date(igResult.analyzedAt).toLocaleString("zh-CN", {
+                  timeZone: "Asia/Shanghai",
+                })}
+                。结果仅供运营参考，不代表 Meta 官方判断。
+              </p>
             </div>
           )}
         </div>

@@ -112,6 +112,23 @@ export function saveArticle(
   return safeSlug;
 }
 
+export function updateArticleCover(
+  type: ContentType,
+  slug: string,
+  coverImage: string
+): boolean {
+  const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
+  if (!safeSlug) return false;
+  const filePath = path.join(getDir(type), `${safeSlug}.md`);
+  if (!fs.existsSync(filePath)) return false;
+
+  const raw = fs.readFileSync(filePath, "utf-8");
+  const { data, content } = matter(raw);
+  data.coverImage = coverImage;
+  fs.writeFileSync(filePath, matter.stringify(content, data), "utf-8");
+  return true;
+}
+
 export function deleteArticle(type: ContentType, slug: string): boolean {
   const safeSlug = slug.replace(/[^a-zA-Z0-9-_]/g, "");
   if (!safeSlug) return false;

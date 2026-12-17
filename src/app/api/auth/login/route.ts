@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   authenticateUser,
+  EmailNotVerifiedError,
   signSession,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
@@ -44,6 +45,13 @@ export async function POST(req: Request) {
     });
     return res;
   } catch (e: unknown) {
+    if (e instanceof EmailNotVerifiedError) {
+      clearAuthAttempts(rateKey);
+      return NextResponse.json(
+        { error: e.message, code: e.code },
+        { status: 403 }
+      );
+    }
     recordAuthAttempt(rateKey, LOGIN_WINDOW_MS);
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "登录失败" },

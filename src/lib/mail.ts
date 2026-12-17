@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import dns from "dns/promises";
 import net from "net";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
 const GMAIL_SMTP_FALLBACK_IPS = [
   "108.177.98.109",
@@ -9,6 +10,12 @@ const GMAIL_SMTP_FALLBACK_IPS = [
   "142.251.179.109",
   "172.253.117.108",
 ];
+
+interface MailDeliveryResult {
+  delivered: boolean;
+  mode: "smtp" | "dev-logged";
+  to: string;
+}
 
 function isTcpReachable(host: string, port: number, timeoutMs = 3000) {
   return new Promise<boolean>((resolve) => {
@@ -73,34 +80,26 @@ async function resolveSmtpTarget(host: string, port: number) {
   return { host, port, servername: undefined };
 }
 
-export async function sendContactEmail(payload: {
-  type: "consulting" | "appeal";
-  name: string;
-  contact: string;
+async function sendMail(input: {
+  to: string;
   subject: string;
-  details: string;
-}) {
-  const to = process.env.CONTACT_TO_EMAIL?.trim();
+  text: string;
+  html?: string;
+  logLabel?: string;
+}): Promise<MailDeliveryResult> {
   const host = process.env.SMTP_HOST?.trim();
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
 
-  const titlePrefix = payload.type === "appeal" ? "【账号异常申诉工单】" : "【深度定制咨询】";
-  const textBody = [
-    `来源类型：${payload.type === "appeal" ? "隐藏申诉子页 (/support/appeal)" : "深度咨询页 (/consulting)"}`,
-    `称呼/公司：${payload.name}`,
-    `联系邮箱/方式：${payload.contact}`,
-    `主题/异常类型：${payload.subject}`,
-    `详细说明：`,
-    payload.details,
-  ].join("\n\n");
-
-  if (!to || !host || !user || !pass) {
+  if (!input.to || !host || !user || !pass) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("邮件配置不完整，工单未发送");
+      throw new Error(`邮件配置不完整，${input.logLabel || "邮件"}未发送`);
     }
-    console.log("[Mail Dev Mode] SMTP 未配置，工单内容如下：\n", textBody);
-    return { delivered: false, mode: "dev-logged", to: to || "" };
+    console.log(
+      `[Mail Dev Mode] SMTP 未配置，${input.logLabel || "邮件"}内容如下：\n`,
+      input.text
+    );
+    return { delivered: false, mode: "dev-logged", to: input.to || "" };
   }
 
   const port = Number(process.env.SMTP_PORT || 465);
@@ -118,10 +117,11 @@ export async function sendContactEmail(payload: {
 
   try {
     await transporter.sendMail({
-      from: `"大头哥讲ins 官网" <${user}>`,
-      to,
-      subject: `${titlePrefix}${payload.subject} - ${payload.name}`,
-      text: textBody,
+      from: `"${SITE_NAME} 官网" <${user}>`,
+      to: input.to,
+      subject: input.subject,
+      text: input.text,
+      html: input.html,
     });
   } catch (error) {
     console.error(
@@ -131,5 +131,100 @@ export async function sendContactEmail(payload: {
     throw error;
   }
 
-  return { delivered: true, mode: "smtp", to };
+  return { delivered: true, mode: "smtp", to: input.to };
+}
+
+export async function sendContactEmail(payload: {
+  type: "consulting" | "appeal";
+  name: string;
+  contact: string;
+  subject: string;
+  details: string;
+}) {
+  const to = process.env.CONTACT_TO_EMAIL?.trim() || "";
+  const titlePrefix = payload.type === "appeal" ? "【账号异常申诉工单】" : "【深度定制咨询】";
+  const textBody = [
+    `来源类型：${payload.type === "appeal" ? "隐藏申诉子页 (/support/appeal)" : "深度咨询页 (/consulting)"}`,
+    `称呼/公司：${payload.name}`,
+    `联系邮箱/方式：${payload.contact}`,
+    `主题/异常类型：${payload.subject}`,
+    `详细说明：`,
+    payload.details,
+  ].join("\n\n");
+
+  return sendMail({
+    to,
+    subject: `${titlePrefix}${payload.subject} - ${payload.name}`,
+    text: textBody,
+    logLabel: "工单",
+  });
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export async function sendVerificationEmail(to: string, token: string) {
+  const link = `${SITE_URL}/verify-email#token=${encodeURIComponent(token)}`;
+  const subject = `【${SITE_NAME}】请验证你的邮箱`;
+  const text = [
+    "你好，",
+    "",
+    `感谢注册 ${SITE_NAME}。请点击下面的链接验证邮箱：`,
+    link,
+    "",
+    "链接 24 小时内有效。如果不是你本人操作，请忽略此邮件。",
+    "",
+    SITE_NAME,
+    SITE_URL,
+  ].join("\n");
+  const html = `<p>你好，</p>
+<p>感谢注册 ${escapeHtml(SITE_NAME)}。请点击下面的按钮验证邮箱：</p>
+<p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#1E4ED8;color:#ffffff;text-decoration:none;font-weight:600;">验证邮箱</a></p>
+<p>或复制以下链接到浏览器打开：<br /><a href="${link}">${link}</a></p>
+<p>链接 24 小时内有效。如果不是你本人操作，请忽略此邮件。</p>
+<p>${escapeHtml(SITE_NAME)}<br />${SITE_URL}</p>`;
+
+  return sendMail({
+    to,
+    subject,
+    text,
+    html,
+    logLabel: "邮箱验证邮件",
+  });
+}
+
+export async function sendPasswordResetEmail(to: string, token: string) {
+  const link = `${SITE_URL}/reset-password#token=${encodeURIComponent(token)}`;
+  const subject = `【${SITE_NAME}】重置登录密码`;
+  const text = [
+    "你好，",
+    "",
+    `我们收到了一条重置 ${SITE_NAME} 账号登录密码的请求。请点击下面的链接设置新密码：`,
+    link,
+    "",
+    "链接 30 分钟内有效。如果不是你本人操作，请忽略此邮件，你的密码不会被修改。",
+    "",
+    SITE_NAME,
+    SITE_URL,
+  ].join("\n");
+  const html = `<p>你好，</p>
+<p>我们收到了一条重置 ${escapeHtml(SITE_NAME)} 账号登录密码的请求。请点击下面的按钮设置新密码：</p>
+<p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:8px;background:#1E4ED8;color:#ffffff;text-decoration:none;font-weight:600;">设置新密码</a></p>
+<p>或复制以下链接到浏览器打开：<br /><a href="${link}">${link}</a></p>
+<p>链接 30 分钟内有效。如果不是你本人操作，请忽略此邮件，你的密码不会被修改。</p>
+<p>${escapeHtml(SITE_NAME)}<br />${SITE_URL}</p>`;
+
+  return sendMail({
+    to,
+    subject,
+    text,
+    html,
+    logLabel: "密码重置邮件",
+  });
 }

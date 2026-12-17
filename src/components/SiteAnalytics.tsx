@@ -11,6 +11,19 @@ const BAIDU_ANALYTICS_ID =
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-KQGXD99M";
 const GA_MEASUREMENT_ID =
   process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-HDR7XB9WQC";
+const EXCLUDED_ANALYTICS_PATHS = [
+  "/admin",
+  "/verify-email",
+  "/reset-password",
+  "/forgot-password",
+];
+
+function isAnalyticsExcluded(pathname: string | null | undefined) {
+  if (!pathname) return false;
+  return EXCLUDED_ANALYTICS_PATHS.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
 
 function requestUrl(input: string | URL | Request) {
   if (typeof input === "string") return input;
@@ -26,7 +39,7 @@ export default function SiteAnalytics() {
     const previous = lastPathRef.current;
     lastPathRef.current = pathname;
     if (!previous || previous === pathname) return;
-    if (pathname?.startsWith("/admin")) return;
+    if (isAnalyticsExcluded(pathname)) return;
     trackPageView(pathname || "/");
   }, [pathname]);
 
@@ -72,7 +85,12 @@ export default function SiteAnalytics() {
     };
   }, []);
 
-  if (!GTM_ID && !BAIDU_ANALYTICS_ID && !GA_MEASUREMENT_ID) return null;
+  if (
+    isAnalyticsExcluded(pathname) ||
+    (!GTM_ID && !BAIDU_ANALYTICS_ID && !GA_MEASUREMENT_ID)
+  ) {
+    return null;
+  }
 
   const gtmScript = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(
     GTM_ID

@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  registerUser,
-  signSession,
-  SESSION_COOKIE,
-  SESSION_TTL_SECONDS,
-} from "@/lib/auth";
+import { registerUser } from "@/lib/auth";
+import { sendVerificationEmail } from "@/lib/mail";
 import { getClientIp } from "@/lib/quota";
 import { getAuthAttemptBlock, recordAuthAttempt } from "@/lib/auth-rate-limit";
 
@@ -27,18 +23,32 @@ export async function POST(req: Request) {
 
   try {
     const { email, password } = await req.json();
-    const user = registerUser(String(email || ""), String(password || ""));
+    const registration = registerUser(String(email || ""), String(password || ""));
     recordAuthAttempt(rateKey, REGISTER_WINDOW_MS);
-    const token = signSession(user);
-    const res = NextResponse.json({ ok: true, user });
-    res.cookies.set(SESSION_COOKIE, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SESSION_TTL_SECONDS,
+
+    let emailSent = false;
+    try {
+      const delivery = await sendVerificationEmail(
+        registration.email,
+        registration.verificationToken
+      );
+      emailSent = delivery.delivered;
+    } catch (error) {
+      console.error(
+        "[Auth] 注册验证邮件发送失败：",
+        error instanceof Error ? error.message : error
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      needsVerification: true,
+      email: registration.email,
+      emailSent,
+      message: emailSent
+        ? "验证邮件已发送，请查收后点击链接完成验证"
+        : "账号已创建，但验证邮件发送失败，请稍后重新发送",
     });
-    return res;
   } catch (e: unknown) {
     recordAuthAttempt(rateKey, REGISTER_WINDOW_MS);
     return NextResponse.json(

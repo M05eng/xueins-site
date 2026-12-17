@@ -23,10 +23,8 @@ const otherVerification: Record<string, string> = {};
 if (process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION) {
   otherVerification["msvalidate.01"] = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION;
 }
-if (process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION) {
-  otherVerification["baidu-site-verification"] =
-    process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION;
-}
+otherVerification["baidu-site-verification"] =
+  process.env.NEXT_PUBLIC_BAIDU_SITE_VERIFICATION || "codeva-VZTJHCqpB9";
 if (Object.keys(otherVerification).length > 0) {
   siteVerification.other = otherVerification;
 }

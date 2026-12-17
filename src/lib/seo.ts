@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://xueins.com"
 ).replace(/\/+$/, "");
@@ -7,6 +9,37 @@ export const SITE_ALIASES = ["大头哥ins", "12点上线大头哥"];
 export const CONTACT_EMAIL = "xiaommu05@gmail.com";
 export const SITE_DESCRIPTION =
   "面向外贸工厂、跨境电商与个人创业者。不讲虚理论，不承诺一夜爆粉。这里有持续更新的一线起号、养号与 Reels 运营笔记，以及免费的账号与网络环境自检工具。";
+export const DEFAULT_OG_IMAGE = "/og-image.png";
+
+export function buildPageMetadata(params: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+}): Metadata {
+  const image = params.image || DEFAULT_OG_IMAGE;
+  const path = params.path.startsWith("/") ? params.path : `/${params.path}`;
+  return {
+    title: params.title,
+    description: params.description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      title: params.title,
+      description: params.description,
+      url: path,
+      siteName: SITE_NAME,
+      locale: "zh_CN",
+      images: [{ url: image, width: 1200, height: 630, alt: params.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: params.title,
+      description: params.description,
+      images: [image],
+    },
+  };
+}
 
 export const DOUYIN_PROFILE_URL =
   "https://www.douyin.com/user/MS4wLjABAAAARbZCcpkCDW2mynoPBre3yPc-6GCqC1z67cDpG34k0mY";

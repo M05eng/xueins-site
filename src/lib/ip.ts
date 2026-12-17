@@ -3,6 +3,7 @@ export interface IpAssessmentResult {
   score: number;
   grade: "优质可用" | "谨慎观察" | "高危慎用";
   sourcesUsed: string[];
+  optionalSourcesMissing: string[];
   grid: {
     networkType: string;
     asnOrg: string;
@@ -260,6 +261,11 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
   const abuseKey = process.env.ABUSEIPDB_KEY || "";
   const ipqsKey = process.env.IPQS_KEY || "";
   const ipinfoToken = process.env.IPINFO_TOKEN || "";
+  const optionalSourcesMissing = [
+    !abuseKey.trim() ? "AbuseIPDB" : "",
+    !ipqsKey.trim() ? "IPQualityScore" : "",
+    !ipinfoToken.trim() ? "IPinfo" : "",
+  ].filter(Boolean);
 
   const query = encodeURIComponent(ip);
   const geoLookupPromise: Promise<GeoLookup | null> = ipinfoToken
@@ -990,6 +996,7 @@ export async function assessIpEnvironment(rawIp: string): Promise<IpAssessmentRe
     score: finalScore,
     grade: finalGrade,
     sourcesUsed,
+    optionalSourcesMissing,
     grid: {
       networkType,
       asnOrg: asnOrg || "未知 ASN / 运营商",

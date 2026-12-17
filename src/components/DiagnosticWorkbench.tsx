@@ -184,6 +184,11 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
         body: JSON.stringify({ ip: val }),
       });
       const data = await res.json();
+      if (res.status === 429 && data.code === "USER_QUOTA_EXCEEDED") {
+        await finishScan();
+        setError(data.error || "该账号今日检测额度已用完，请明天再试。");
+        return;
+      }
       if (res.status === 429 && data.code === "QUOTA_EXCEEDED") {
         await finishScan();
         setAuthModalOpen(true);
@@ -222,6 +227,11 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
         body: JSON.stringify({ handle: val, avgViews: views ?? igViews }),
       });
       const data = await res.json();
+      if (res.status === 429 && data.code === "USER_QUOTA_EXCEEDED") {
+        await finishScan();
+        setError(data.error || "该账号今日检测额度已用完，请明天再试。");
+        return;
+      }
       if (res.status === 429 && data.code === "QUOTA_EXCEEDED") {
         await finishScan();
         setAuthModalOpen(true);
@@ -320,7 +330,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
           </button>
         </div>
         <span className={`text-xs ${darkHero ? "text-slate-400" : "text-slate-500"}`}>
-          未登录每 IP 每日 5 次免费 · 登录后解锁继续检测
+          未登录每 IP 每日 5 次免费 · 登录后按账号每日额度继续检测
         </span>
       </div>
 
@@ -397,6 +407,17 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                       ))}
                     </div>
                   )}
+                  {ipResult.optionalSourcesMissing &&
+                    ipResult.optionalSourcesMissing.length > 0 && (
+                      <p
+                        className={`mt-2 text-[11px] leading-5 ${
+                          darkHero ? "text-amber-300" : "text-amber-700"
+                        }`}
+                      >
+                        当前未配置以下可选交叉源，本次未参与评分：{" "}
+                        {ipResult.optionalSourcesMissing.join(" / ")}
+                      </p>
+                    )}
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
                   <div className="text-right">

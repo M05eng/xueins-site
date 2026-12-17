@@ -1,14 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getAllArticles } from "@/lib/content";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "INS 行业新闻：Instagram 算法动态与平台政策追踪 | 大头哥讲ins",
   description:
     "追踪 Instagram 算法、Reels 推荐、AI 内容治理与 Meta 平台政策变化，提供外贸工厂和跨境卖家可执行的实战解读。",
-};
+  path: "/news",
+});
 
 export default function NewsListPage() {
   const articles = getAllArticles("news");

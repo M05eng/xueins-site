@@ -1,10 +1,18 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import DiagnosticWorkbench from "@/components/DiagnosticWorkbench";
 import PainPointQuickCheck from "@/components/PainPointQuickCheck";
 import ReelsPlaybook from "@/components/ReelsPlaybook";
 import { getAllArticles } from "@/lib/content";
+import { SITE_DESCRIPTION, buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: "大头哥讲ins：Instagram 自然流实战手册 | xueins.com",
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 export default function HomePage() {
   const knowledge = getAllArticles("knowledge").slice(0, 3);

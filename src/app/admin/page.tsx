@@ -290,7 +290,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     try {
-      const savedStyle = window.localStorage.getItem("xueins-cover-style");
+      const savedStyle = window.localStorage.getItem("xueins-cover-style-v2");
       if (isCoverStyleId(savedStyle)) setCoverStyle(savedStyle);
       const savedCustomStyle = window.localStorage.getItem("xueins-cover-custom-style");
       if (savedCustomStyle) setCustomCoverStyle(savedCustomStyle);
@@ -973,7 +973,7 @@ export default function AdminPage() {
                     if (!isCoverStyleId(nextStyle)) return;
                     setCoverStyle(nextStyle);
                     try {
-                      window.localStorage.setItem("xueins-cover-style", nextStyle);
+                      window.localStorage.setItem("xueins-cover-style-v2", nextStyle);
                     } catch {
                       // localStorage 不可用时忽略。
                     }

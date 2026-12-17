@@ -3,7 +3,7 @@ import { getAllArticles } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://xueins.com";
-  const staticRoutes = ["", "/tools", "/knowledge", "/news", "/courses", "/consulting"].map(
+  const staticRoutes = ["", "/tools", "/knowledge", "/news", "/courses", "/consulting", "/support/appeal"].map(
     (route) => ({
       url: `${base}${route}`,
       lastModified: new Date(),

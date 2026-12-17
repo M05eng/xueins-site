@@ -14,6 +14,14 @@ export interface UserRecord {
 const DATA_DIR = path.join(process.cwd(), "data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 export const SESSION_COOKIE = "xueins_session";
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+interface SessionPayload {
+  id: string;
+  email: string;
+  iat: number;
+  exp: number;
+}
 
 function ensureStore(): UserRecord[] {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -53,7 +61,13 @@ function safeCompare(left: string, right: string) {
 }
 
 export function signSession(payload: { id: string; email: string }): string {
-  const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const session: SessionPayload = {
+    ...payload,
+    iat: now,
+    exp: now + SESSION_TTL_SECONDS,
+  };
+  const data = Buffer.from(JSON.stringify(session)).toString("base64url");
   const sig = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
   return `${data}.${sig}`;
 }
@@ -64,7 +78,18 @@ export function verifySession(token?: string): { id: string; email: string } | n
   try {
     const expected = crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
     if (!safeCompare(sig, expected)) return null;
-    return JSON.parse(Buffer.from(data, "base64url").toString("utf-8"));
+    const payload = JSON.parse(
+      Buffer.from(data, "base64url").toString("utf-8")
+    ) as Partial<SessionPayload>;
+    if (
+      typeof payload.id !== "string" ||
+      typeof payload.email !== "string" ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    return { id: payload.id, email: payload.email };
   } catch {
     return null;
   }

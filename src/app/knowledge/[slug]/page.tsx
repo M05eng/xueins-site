@@ -36,7 +36,20 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       modifiedTime: article.date,
       images: article.coverImage
         ? [{ url: article.coverImage, alt: article.title }]
-        : undefined,
+        : [
+            {
+              url: "/og-image.png",
+              width: 1200,
+              height: 630,
+              alt: article.title,
+            },
+          ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.title,
+      description: article.summary,
+      images: [article.coverImage || "/og-image.png"],
     },
   };
 }

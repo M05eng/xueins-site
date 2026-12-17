@@ -18,6 +18,7 @@ const NAV_ITEMS = [
 export default function Navbar() {
   const pathname = usePathname();
   const [remaining, setRemaining] = useState<number>(5);
+  const [limit, setLimit] = useState<number>(5);
   const [user, setUser] = useState<{ email: string } | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,6 +31,9 @@ export default function Navbar() {
         setUser(data.user || null);
         if (typeof data.quota?.remaining === "number") {
           setRemaining(data.quota.remaining);
+        }
+        if (typeof data.quota?.limit === "number") {
+          setLimit(data.quota.limit);
         }
       }
     } catch {
@@ -105,7 +109,7 @@ export default function Navbar() {
             {user ? (
               <div className="flex items-center gap-2">
                 <span className="hidden rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-cobalt sm:inline">
-                  已登录 · 不限次检测
+                  已登录 · 今日剩余 <span className="font-bold tabular-nums">{remaining}/{limit}</span>
                 </span>
                 <button
                   type="button"
@@ -121,7 +125,7 @@ export default function Navbar() {
                   href="/tools"
                   className="hidden rounded-full border border-slate-200/80 bg-velvet px-3 py-1.5 text-xs font-medium text-slate-700 tabular-nums transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-cobalt/30 sm:inline-block"
                 >
-                  今日免费 <span className="font-bold text-cobalt">{remaining}/5</span>
+                  今日免费 <span className="font-bold text-cobalt">{remaining}/{limit}</span>
                 </Link>
                 <button
                   type="button"
@@ -158,13 +162,29 @@ export default function Navbar() {
                   );
                 })}
               </div>
-              {!user && (
+              {user ? (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-velvet px-3 py-2.5 text-sm text-slate-700">
+                  <span>
+                    已登录 · 今日剩余 <span className="font-bold text-cobalt tabular-nums">{remaining}/{limit}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void logout();
+                    }}
+                    className="rounded-md border border-slate-200/80 bg-white px-2.5 py-1 text-xs font-medium text-slate-600"
+                  >
+                    退出
+                  </button>
+                </div>
+              ) : (
                 <Link
                   href="/tools"
                   onClick={() => setMobileOpen(false)}
                   className="mt-2 block rounded-lg border border-slate-200/80 bg-velvet px-3 py-2.5 text-sm font-medium text-slate-700 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  今日免费检测 <span className="font-bold text-cobalt">{remaining}/5</span>
+                  今日免费检测 <span className="font-bold text-cobalt">{remaining}/{limit}</span>
                 </Link>
               )}
             </nav>

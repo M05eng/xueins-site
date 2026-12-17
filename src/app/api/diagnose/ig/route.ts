@@ -1,20 +1,38 @@
 import { NextResponse } from "next/server";
 import { diagnoseIgAccount } from "@/lib/ai";
 import { getCurrentUser } from "@/lib/auth";
-import { getClientIp, getIpQuotaStatus, consumeIpQuota } from "@/lib/quota";
+import {
+  consumeIpQuota,
+  consumeUserQuota,
+  getClientIp,
+  getIpQuotaStatus,
+  getUserQuotaStatus,
+} from "@/lib/quota";
 import { InstagramDataError } from "@/lib/instagram";
 
 export async function POST(req: Request) {
   try {
     const user = getCurrentUser();
     const clientIp = getClientIp(req);
-    const status = getIpQuotaStatus(clientIp);
+    const status = user
+      ? getUserQuotaStatus(user.id)
+      : getIpQuotaStatus(clientIp);
 
-    if (!user && status.remaining <= 0) {
+    if (status.remaining <= 0) {
+      if (user) {
+        return NextResponse.json(
+          {
+            code: "USER_QUOTA_EXCEEDED",
+            error: `该账号今日 ${status.limit} 次检测额度已用完，请明天再试。`,
+            quota: status,
+          },
+          { status: 429 }
+        );
+      }
       return NextResponse.json(
         {
           code: "QUOTA_EXCEEDED",
-          error: "当前 IP 今日 5 次免费检测额度已用完，请免费登录/注册后继续检测。",
+          error: `当前 IP 今日 ${status.limit} 次免费检测额度已用完，请免费登录/注册后继续检测。`,
           quota: status,
         },
         { status: 429 }
@@ -32,7 +50,9 @@ export async function POST(req: Request) {
       niche: body.niche,
       painPoint: body.painPoint,
     });
-    const updatedQuota = user ? status : consumeIpQuota(clientIp);
+    const updatedQuota = user
+      ? consumeUserQuota(user.id)
+      : consumeIpQuota(clientIp);
     return NextResponse.json({ ...result, quota: updatedQuota });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "诊断失败";

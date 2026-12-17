@@ -1,10 +1,10 @@
 export const CUSTOM_COVER_STYLE_ID = "custom" as const;
-export const DEFAULT_COVER_STYLE_ID = "obsidian-cobalt" as const;
+export const DEFAULT_COVER_STYLE_ID = "light-ig-illustration" as const;
 
 export const COVER_STYLE_PRESETS = [
   {
     id: "obsidian-cobalt",
-    label: "深色钴蓝（当前）",
+    label: "深色钴蓝",
     size: "1024x1024",
     allowHeadline: false,
     allowBrandIcon: false,

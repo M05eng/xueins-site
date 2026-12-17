@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { CONTACT_EMAIL } from "@/lib/seo";
+import { trackEvent } from "@/lib/analytics";
 
 const ISSUES = [
   "Instagram 180 天暂停申诉",
@@ -126,6 +127,10 @@ export default function AppealSupportPage() {
       setDetails("");
       setTouched({ name: false, contact: false, issue: false, details: false });
       showToast("申诉评估申请已提交", "success");
+      trackEvent("appeal_submit", {
+        category: "conversion",
+        label: "appeal",
+      });
     } catch (err: unknown) {
       setStatus("err");
       const message = err instanceof Error ? err.message : "提交失败";

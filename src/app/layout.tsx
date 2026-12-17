@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ReadingProgress from "@/components/ReadingProgress";
 import ToastProvider from "@/components/ToastProvider";
+import SiteAnalytics from "@/components/SiteAnalytics";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(siteStructuredData) }}
         />
+        <SiteAnalytics />
         <ToastProvider>
           <ReadingProgress />
           <Navbar />

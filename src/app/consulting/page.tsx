@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { CONTACT_EMAIL } from "@/lib/seo";
+import { trackEvent } from "@/lib/analytics";
 
 type FieldKey = "name" | "contact" | "details";
 type FieldErrors = Partial<Record<FieldKey, string>>;
@@ -111,6 +112,10 @@ export default function ConsultingPage() {
       setTouched({ name: false, contact: false, details: false });
       setErrors({});
       showToast("咨询工单已提交", "success");
+      trackEvent("consulting_submit", {
+        category: "conversion",
+        label: "consulting",
+      });
     } catch (err: unknown) {
       setStatus("err");
       const message = err instanceof Error ? err.message : "提交失败";

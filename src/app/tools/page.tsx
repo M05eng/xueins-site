@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import DiagnosticWorkbench from "@/components/DiagnosticWorkbench";
 import { useToast } from "@/components/ToastProvider";
+import { trackEvent } from "@/lib/analytics";
 
 const HOOK_TEMPLATES: Record<string, string[]> = {
   外贸工厂: [
@@ -43,6 +44,7 @@ export default function ToolsPage() {
       setCopied(text);
       setTimeout(() => setCopied(null), 1800);
       showToast("已复制到剪贴板", "success");
+      trackEvent("hook_copy", { category: "tool", label: niche });
     } catch {
       showToast("复制失败，请手动选择文案复制", "error");
     }

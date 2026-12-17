@@ -1,5 +1,6 @@
 export const CUSTOM_COVER_STYLE_ID = "custom" as const;
 export const DEFAULT_COVER_STYLE_ID = "light-ig-illustration" as const;
+export const MAX_COVER_HEADLINE_CHARS = 16;
 
 export const COVER_STYLE_PRESETS = [
   {
@@ -99,19 +100,97 @@ export function getCoverAspect(styleId: CoverStyleId): "1:1" | "16:9" {
   return width > height ? "16:9" : "1:1";
 }
 
+export function sanitizeCoverHeadline(raw: string) {
+  const firstLine = raw
+    .replace(/```[a-zA-Z]*\s*/g, "")
+    .replace(/```/g, "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  if (!firstLine) return "";
+
+  return firstLine
+    .replace(/^(?:封面)?关键词[：:]\s*/, "")
+    .replace(/^[-*#>\s]+/, "")
+    .replace(/^[*_`"“”'‘’\s]+|[*_`"“”'‘’\s]+$/g, "")
+    .replace(/[（(]\s*\d+\s*字[）)]\s*$/g, "")
+    .replace(/[？?！!。，,；;：:]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanHeadlineCandidate(raw: string) {
+  return raw
+    .replace(/\b(?:Instagram|Ins|IG)\b/gi, " ")
+    .replace(/^(?:外贸(?:工厂|卖家|人|做|团队)?|大头哥(?:讲ins)?|Meta\s*官方)\s*/i, "")
+    .replace(/^强调\s*/, "")
+    .replace(/["“”'‘’]/g, "")
+    .replace(/[？?！!。，,；;：:]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/(?:长期|一直|总是)?(?:卡在|停在)\s*/g, "")
+    .replace(/(?:怎么写|如何写|怎么做|如何做|怎么|如何|为什么|为何|是什么|有哪些|怎么办)$/, "")
+    .replace(
+      /\s*(?:2025|2026|2027)年?\s*(?:最新)?\s*(?:排查|修复)?\s*(?:指南|攻略|教程|手册|全攻略)$/,
+      ""
+    )
+    .replace(/\s*(?:最新|完整|终极)?\s*(?:排查|修复)?\s*(?:指南|攻略|教程|手册|全攻略)$/, "")
+    .replace(/(?:逐步|逐渐)?常态化$/, "")
+    .replace(/(?:走进|进入).*选题流程$/, "")
+    .replace(/^[的与和及\s]+|[的与和及\s]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function fallbackCoverHeadline(title: string) {
+  let value = title
+    .replace(/[“”"'‘’]/g, "")
+    .replace(/（[^）]*）|\([^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const questionIndex = value.search(/[？?]/);
+  if (questionIndex >= 0) {
+    value = value.slice(0, questionIndex).trim();
+  } else if (/[：:]/.test(value)) {
+    const colonParts = value
+      .split(/[：:]/)
+      .map((part) => cleanHeadlineCandidate(part))
+      .filter(Boolean);
+    const [beforeColon, afterColon] = colonParts;
+    if (
+      beforeColon &&
+      afterColon &&
+      /必看|指南|教程|攻略|干货|拆解|复盘|教你|带你/.test(beforeColon) &&
+      Array.from(afterColon).length <= MAX_COVER_HEADLINE_CHARS
+    ) {
+      value = afterColon;
+    } else {
+      value =
+        [...colonParts].sort(
+          (a, b) => Array.from(a).length - Array.from(b).length
+        )[0] ?? value;
+    }
+  }
+
+  const headline = cleanHeadlineCandidate(value).replace(/[，,].*$/, "").trim();
+  return Array.from(headline).slice(0, MAX_COVER_HEADLINE_CHARS).join("").trim();
+}
+
 export function buildCoverPrompt(input: {
   title: string;
   summary: string;
   category: string;
   styleId: CoverStyleId;
   customStyle?: string;
+  headline?: string;
 }) {
   const title = input.title.replace(/\s+/g, " ").slice(0, 120);
-  const headline = input.title
-    .replace(/["“”]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 48);
+  const providedHeadline = sanitizeCoverHeadline(input.headline ?? "");
+  const headline =
+    providedHeadline &&
+    Array.from(providedHeadline).length <= MAX_COVER_HEADLINE_CHARS
+      ? providedHeadline
+      : fallbackCoverHeadline(input.title);
   const summary = input.summary.replace(/\s+/g, " ").slice(0, 220);
   const preset = getCoverStylePreset(input.styleId);
   const customStyle =
@@ -151,10 +230,10 @@ export function buildCoverPrompt(input: {
 
   if (allowHeadline) {
     prompt.push(
-      `Headline text: render exactly this Chinese headline in large bold dark-navy sans-serif type on the left side, at most three lines: "${headline}".`
+      `Headline text: render exactly this short Chinese keyword phrase in large bold dark-navy sans-serif type on the left side: "${headline}". Use one line if it fits, and never more than two lines. Keep the typography refined and airy, with generous line spacing and ample negative space around it.`
     );
     prompt.push(
-      "Only the specified headline text is allowed; no other words, labels, UI copy, URLs, or watermarks. Keep all other surfaces text-free."
+      "Only this short headline is allowed. Do not render the full article title, subtitles, years, step counts, labels, UI copy, URLs, or watermarks. Keep every other surface text-free and do not crowd the illustration with the headline."
     );
   } else {
     prompt.push(

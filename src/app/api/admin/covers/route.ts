@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getArticleBySlug, updateArticleCover } from "@/lib/content";
-import { generateCoverImageDetailed } from "@/lib/ai";
+import { generateCoverHeadline, generateCoverImageDetailed } from "@/lib/ai";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   DEFAULT_COVER_STYLE_ID,
   isCoverStyleId,
   buildCoverPrompt,
   getCoverAspect,
+  getCoverStylePreset,
   getCoverStyleSize,
 } from "@/lib/cover-styles";
 
@@ -55,6 +56,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "文章不存在" }, { status: 404 });
     }
 
+    const headline =
+      getCoverStylePreset(styleId)?.allowHeadline === true
+        ? await generateCoverHeadline({
+            title: article.title,
+            summary: article.summary,
+          })
+        : undefined;
+
     const result = await generateCoverImageDetailed(
       buildCoverPrompt({
         title: article.title,
@@ -62,6 +71,7 @@ export async function POST(req: Request) {
         category: article.category,
         styleId,
         customStyle,
+        headline,
       }),
       `${targetType}-${article.slug}`,
       getCoverStyleSize(styleId)

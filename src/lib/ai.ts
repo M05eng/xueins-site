@@ -5,6 +5,11 @@ import {
   fetchInstagramProfile,
   InstagramDataError,
 } from "@/lib/instagram";
+import {
+  fallbackCoverHeadline,
+  MAX_COVER_HEADLINE_CHARS,
+  sanitizeCoverHeadline,
+} from "@/lib/cover-styles";
 
 export interface GeneratedArticleDraft {
   title: string;
@@ -113,6 +118,61 @@ export async function rewriteForSeoGeo(params: {
 export interface CoverImageResult {
   image?: string;
   error?: string;
+}
+
+export async function generateCoverHeadline(input: {
+  title: string;
+  summary?: string;
+}): Promise<string> {
+  const fallback = fallbackCoverHeadline(input.title);
+  const apiKey = process.env.LLM_API_KEY?.trim();
+  if (!apiKey) return fallback;
+
+  const baseUrl = (process.env.LLM_BASE_URL || "https://api.deepseek.com/v1").replace(/\/$/, "");
+  const model = process.env.LLM_MODEL || "deepseek-chat";
+  const systemPrompt = `你是资深封面文案编辑。请从文章标题和摘要中，提炼一个适合放在 16:9 封面左侧的核心关键词短语。
+
+硬性要求：
+- 只输出关键词短语本身，不要解释、不要引号、不要句号、不要 Markdown、不要标签。
+- 中文 4–10 个字，最多 16 个字符；可以保留 Reels、Bio 等必要英文术语。
+- 只保留一个主题，聚焦读者最关心的痛点、动作或结果。
+- 不要写完整标题、副标题、年份、步骤数、问号或冒号；不要出现 Instagram、Meta、大头哥等品牌名。
+- 可参考的表达风格：数据下载失败 / 主页 Bio / Reels 200 播放 / 网络环境自检。`;
+
+  try {
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 40,
+        messages: [
+          { role: "system", content: systemPrompt },
+          {
+            role: "user",
+            content: `标题：${input.title}\n摘要：${(input.summary || "").slice(0, 300)}`,
+          },
+        ],
+      }),
+    });
+    if (!res.ok) return fallback;
+
+    const data = await res.json();
+    const raw = data.choices?.[0]?.message?.content;
+    if (typeof raw !== "string") return fallback;
+
+    const headline = sanitizeCoverHeadline(raw);
+    if (!headline || Array.from(headline).length > MAX_COVER_HEADLINE_CHARS) {
+      return fallback;
+    }
+    return headline;
+  } catch {
+    return fallback;
+  }
 }
 
 function extractProviderError(raw: string) {

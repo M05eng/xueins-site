@@ -1,12 +1,14 @@
 ---
-title: "外贸做 Instagram 起号前必看：网络环境合规自检与防封底线"
-category: "起号与风控"
-date: "2026-12-08"
-summary: "起号先稳环境。讲清原生住宅与机房 IP 的本质区别，以及“一机一号一固定节点”的实操红线。"
-readTime: "4 分钟"
+title: 外贸做 Instagram 起号前必看：网络环境合规自检与防封底线
+category: 起号与风控
+date: '2026-12-08'
+summary: 起号先稳环境。讲清原生住宅与机房 IP 的本质区别，以及“一机一号一固定节点”的实操红线。
+readTime: 4 分钟
 faqs:
-  - q: "一台手机可以同时登录几个 Instagram 账号？"
-    a: "外贸核心商业号强烈建议一机一号，最多不超过 2 个，避免连坐风控。"
+  - q: 一台手机可以同时登录几个 Instagram 账号？
+    a: 外贸核心商业号强烈建议一机一号，最多不超过 2 个，避免连坐风控。
+coverImage: /uploads/covers/knowledge-ig-network-environment-guide-1797504853677.png
+coverAspect: '16:9'
 ---
 
 ## 为什么刚注册的 IG 账号秒封 180 天？

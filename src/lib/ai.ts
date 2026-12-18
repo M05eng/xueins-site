@@ -28,23 +28,81 @@ export interface GeneratedArticleDraft {
   coverAspect?: "1:1" | "16:9";
 }
 
-export async function fetchUrlText(url: string): Promise<string> {
+export interface ArticleSourceSnapshot {
+  text: string;
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+}
+
+function absoluteHttpUrl(value: string | undefined, baseUrl: string) {
+  const candidate = value?.trim();
+  if (!candidate || candidate.startsWith("data:")) return undefined;
+  try {
+    const resolved = new URL(candidate, baseUrl);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return undefined;
+    }
+    return resolved.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function parsePositiveInt(value: string | undefined) {
+  const parsed = Number.parseInt(value || "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+export async function fetchArticleSource(
+  url: string
+): Promise<ArticleSourceSnapshot> {
   const res = await fetch(url, {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
     },
+    signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) throw new Error(`抓取链接失败 (HTTP ${res.status})`);
   const html = await res.text();
   const $ = cheerio.load(html);
+  const baseUrl = res.url || url;
+  const imageCandidates = [
+    $('meta[property="og:image"]').attr("content"),
+    $('meta[property="og:image:secure_url"]').attr("content"),
+    $('meta[name="twitter:image"]').attr("content"),
+    $('meta[name="twitter:image:src"]').attr("content"),
+    $('link[rel="image_src"]').attr("href"),
+    $("article img").first().attr("src"),
+    $("main img").first().attr("src"),
+  ];
+  const imageUrl = imageCandidates
+    .map((candidate) => absoluteHttpUrl(candidate, baseUrl))
+    .find(Boolean);
+  const imageWidth = parsePositiveInt(
+    $('meta[property="og:image:width"]').attr("content")
+  );
+  const imageHeight = parsePositiveInt(
+    $('meta[property="og:image:height"]').attr("content")
+  );
   $("script, style, nav, footer, header, iframe, noscript, aside").remove();
   const title = $("title").text().trim();
   const paragraphs = $("h1, h2, h3, p, li")
     .map((_, el) => $(el).text().replace(/\s+/g, " ").trim())
     .get()
     .filter((t) => t.length > 15);
-  return `【原标题】${title}\n\n${paragraphs.slice(0, 60).join("\n")}`.slice(0, 10000);
+  return {
+    text: `【原标题】${title}\n\n${paragraphs.slice(0, 60).join("\n")}`.slice(0, 10000),
+    imageUrl,
+    imageWidth,
+    imageHeight,
+  };
+}
+
+export async function fetchUrlText(url: string): Promise<string> {
+  const source = await fetchArticleSource(url);
+  return source.text;
 }
 
 export async function rewriteForSeoGeo(params: {

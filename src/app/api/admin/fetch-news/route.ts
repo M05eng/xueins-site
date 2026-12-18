@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     }
 
     const result = await fetchAndPublishHotInsNews({
-      maxCount: body.maxCount ?? 2,
+      maxCount: body.maxCount ?? 3,
       withImage: body.withImage ?? false,
       styleId,
       customCoverStyle: customStyle,

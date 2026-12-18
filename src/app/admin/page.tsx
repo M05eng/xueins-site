@@ -379,7 +379,7 @@ export default function AdminPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          maxCount: 2,
+          maxCount: 3,
           withImage,
           styleId: coverStyle,
           customStyle: customCoverStyle.trim(),

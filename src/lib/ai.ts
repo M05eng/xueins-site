@@ -508,7 +508,7 @@ export async function diagnoseIgAccount(input: {
     followers: profile.followersCount ?? null,
     following: profile.followsCount ?? null,
     posts: profile.postsCount ?? null,
-    reels: profile.totalClips,
+    reels: latestReels.length,
     sampledPosts: profile.latestPosts.length,
     reelsSampled: latestReels.length,
     reelsWithViews: reelViewValues.length,

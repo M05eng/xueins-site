@@ -1023,8 +1023,8 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
                   }`}
                 >
                   <span>
-                    Reels 播放中位数 / 最高值基于近期 {igResult.snapshot.reelsSampled} 条公开
-                    Reels 样本
+                    Reels 数、播放中位数与最高播放均基于近期{" "}
+                    {igResult.snapshot.reelsSampled} 条公开 Reels 样本
                   </span>
                   {igResult.snapshot.reelsSampled > igResult.snapshot.reelsWithViews && (
                     <span>其中 {igResult.snapshot.reelsWithViews} 条返回播放量</span>

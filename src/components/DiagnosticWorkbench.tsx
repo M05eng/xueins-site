@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ScanSearch } from "lucide-react";
 import type { IpAssessmentResult } from "@/lib/ip";
-import type { IgDiagnosisResult } from "@/lib/ai";
+import type { IgChatHistoryItem, IgDiagnosisResult } from "@/lib/ai";
 import AuthModal from "./AuthModal";
 import ScoreGauge from "./ScoreGauge";
 import { useToast } from "./ToastProvider";
@@ -12,6 +13,16 @@ type Mode = "ip" | "ig";
 
 const SCAN_DURATION_MS = 650;
 const SCAN_COMPLETION_HOLD_MS = 120;
+const IG_CHAT_LIMIT = 3;
+
+type IgDiagnosisResponse = IgDiagnosisResult & {
+  code?: string;
+  error?: string;
+  chat?: {
+    sessionId?: string;
+    remainingFollowUps?: number;
+  };
+};
 
 const SCAN_MESSAGES: Record<Mode, string[]> = {
   ip: [
@@ -21,10 +32,10 @@ const SCAN_MESSAGES: Record<Mode, string[]> = {
     "正在生成综合纯净度结论…",
   ],
   ig: [
-    "正在抓取公开账号资料…",
-    "正在读取近期内容与互动数据…",
-    "正在调用模型分析内容与定位…",
-    "正在生成诊断与行动方向…",
+    "正在抓取公开主页与近期 Reels…",
+    "正在读取粉丝、帖数与公开数据…",
+    "正在调用模型生成账号开场分析…",
+    "正在准备 AI 运营诊断对话…",
   ],
 };
 
@@ -90,6 +101,14 @@ function maskIpAddress(ip: string) {
     }
   }
   return value;
+}
+
+function formatIgCount(value: number | null | undefined) {
+  return typeof value === "number" ? value.toLocaleString("zh-CN") : "—";
+}
+
+function formatIgViews(value: number | null | undefined) {
+  return typeof value === "number" ? value.toLocaleString("zh-CN") : "公开数据未返回";
 }
 
 function inferMetricTone(label: string, value: string): MetricTone {
@@ -275,11 +294,16 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
   const [mode, setMode] = useState<Mode>("ip");
   const [ipInput, setIpInput] = useState("");
   const [igHandle, setIgHandle] = useState("");
-  const [igViews, setIgViews] = useState("220");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [ipResult, setIpResult] = useState<IpAssessmentResult | null>(null);
   const [igResult, setIgResult] = useState<IgDiagnosisResult | null>(null);
+  const [igChatSessionId, setIgChatSessionId] = useState<string | null>(null);
+  const [igChatRemaining, setIgChatRemaining] = useState(IG_CHAT_LIMIT);
+  const [igChatMessages, setIgChatMessages] = useState<IgChatHistoryItem[]>([]);
+  const [igChatInput, setIgChatInput] = useState("");
+  const [igChatLoading, setIgChatLoading] = useState(false);
+  const [igChatError, setIgChatError] = useState("");
   const [ipMasked, setIpMasked] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState<Mode | null>(null);
@@ -287,6 +311,7 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
   const [scanMessage, setScanMessage] = useState("");
   const scanTimerRef = useRef<number | null>(null);
   const scanStartedAtRef = useRef(0);
+  const igChatListRef = useRef<HTMLDivElement | null>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -296,6 +321,16 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
       }
     };
   }, []);
+
+  useEffect(() => {
+    const list = igChatListRef.current;
+    if (!list) return;
+    if (igChatMessages.length <= 1) {
+      list.scrollTop = 0;
+    } else {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [igChatMessages, igChatLoading, mode]);
 
   const switchMode = (next: Mode) => {
     if (loading) return;
@@ -387,26 +422,31 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
     }
   };
 
-  const runIgCheck = async (targetHandle?: string, views?: string) => {
-    if (loading) return;
+  const runIgCheck = async (targetHandle?: string) => {
+    if (loading || igChatLoading) return;
     const val = (targetHandle ?? igHandle).trim();
     if (!val) {
-      setError("请输入 Instagram 账号句柄（如 @your_factory_ig）");
+      setError("请输入 Instagram 公开账号句柄（如 @your_factory）");
       return;
     }
     setIgHandle(val);
-    if (views) setIgViews(views);
     setLoading(true);
     setError("");
     setIgResult(null);
+    setIgChatSessionId(null);
+    setIgChatRemaining(IG_CHAT_LIMIT);
+    setIgChatMessages([]);
+    setIgChatInput("");
+    setIgChatError("");
+    setIgChatLoading(false);
     startScan("ig");
     try {
       const res = await fetch("/api/diagnose/ig", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handle: val, avgViews: views ?? igViews }),
+        body: JSON.stringify({ handle: val }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as IgDiagnosisResponse;
       if (res.status === 429 && data.code === "USER_QUOTA_EXCEEDED") {
         await finishScan();
         setError(data.error || "该账号今日检测额度已用完，请明天再试。");
@@ -420,6 +460,20 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
       if (!res.ok) throw new Error(data.error || "诊断失败");
       await finishScan();
       setIgResult(data);
+      setIgChatSessionId(
+        typeof data.chat?.sessionId === "string" ? data.chat.sessionId : null
+      );
+      const remaining = data.chat?.remainingFollowUps;
+      setIgChatRemaining(
+        typeof remaining === "number"
+          ? Math.max(0, Math.min(IG_CHAT_LIMIT, remaining))
+          : 0
+      );
+      setIgChatMessages(
+        data.openingMessage
+          ? [{ role: "assistant", content: data.openingMessage }]
+          : []
+      );
       window.dispatchEvent(new Event("xueins-quota-change"));
     } catch (e: unknown) {
       await finishScan();
@@ -427,6 +481,85 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
     } finally {
       stopScan();
       setLoading(false);
+    }
+  };
+
+  const sendIgChat = async () => {
+    const question = igChatInput.trim();
+    if (
+      !question ||
+      !igResult ||
+      !igChatSessionId ||
+      igChatLoading ||
+      igChatRemaining <= 0 ||
+      loading
+    ) {
+      return;
+    }
+
+    const history = igChatMessages;
+    const nextMessages: IgChatHistoryItem[] = [
+      ...history,
+      { role: "user", content: question },
+    ];
+    setIgChatError("");
+    setIgChatInput("");
+    setIgChatMessages(nextMessages);
+    setIgChatLoading(true);
+
+    try {
+      const res = await fetch("/api/diagnose/ig/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: igChatSessionId,
+          snapshot: igResult.snapshot,
+          history,
+          message: question,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        reply?: string;
+        remainingFollowUps?: number;
+        error?: string;
+        code?: string;
+      };
+
+      if (!res.ok) {
+        if (data.code === "IG_CHAT_LIMIT_REACHED") {
+          setIgChatRemaining(0);
+        }
+        setIgChatMessages(history);
+        if (data.code !== "IG_CHAT_LIMIT_REACHED") {
+          setIgChatInput(question);
+        }
+        setIgChatError(data.error || "发送失败，请稍后重试");
+        return;
+      }
+
+      const reply = typeof data.reply === "string" ? data.reply.trim() : "";
+      if (!reply) {
+        setIgChatMessages(history);
+        setIgChatInput(question);
+        setIgChatError("AI 没有返回有效内容，请稍后重试");
+        return;
+      }
+
+      const nextRemaining =
+        typeof data.remainingFollowUps === "number"
+          ? Math.max(0, Math.min(IG_CHAT_LIMIT, data.remainingFollowUps))
+          : Math.max(0, igChatRemaining - 1);
+      setIgChatRemaining(nextRemaining);
+      setIgChatMessages([
+        ...nextMessages,
+        { role: "assistant", content: reply },
+      ]);
+    } catch {
+      setIgChatMessages(history);
+      setIgChatInput(question);
+      setIgChatError("对话请求失败，请检查网络后重试");
+    } finally {
+      setIgChatLoading(false);
     }
   };
 
@@ -466,6 +599,21 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
   const ipMaskActiveButtonClass = darkHero
     ? "border-cobalt/45 bg-cobalt/15 text-blue-200"
     : "border-cobalt/35 bg-blue-50 text-[#1E4ED8]";
+  const igChatShellClass = darkHero
+    ? "border-slate-700/50 bg-slate-950/45 text-white shadow-[0_30px_70px_-48px_rgba(0,0,0,0.8)]"
+    : "border-slate-200 bg-white text-[#0D1117] shadow-[0_24px_60px_-44px_rgba(15,23,42,0.28)]";
+  const igChatDividerClass = darkHero ? "border-slate-700/40" : "border-slate-200/80";
+  const igChatAssistantClass = darkHero
+    ? "border-slate-700/40 bg-slate-900/70 text-slate-200"
+    : "border-slate-200 bg-[#F6F7F9] text-slate-700";
+  const igChatUserClass =
+    "border-transparent bg-cobalt text-white shadow-[0_16px_36px_-24px_rgba(30,78,216,0.95)]";
+  const igChatInputClass = darkHero
+    ? "border-slate-700 bg-slate-950/60 text-white placeholder:text-slate-500"
+    : "border-slate-200 bg-[#F6F7F9] text-[#0D1117] placeholder:text-slate-400";
+  const igChatEndClass = darkHero
+    ? "border-cobalt/25 bg-cobalt/10 text-slate-200"
+    : "border-cobalt/15 bg-blue-50/80 text-slate-700";
 
   const displayedIp = ipResult
     ? ipMasked
@@ -473,6 +621,10 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
       : ipResult.target
     : "";
   const ipSummary = ipResult ? summarizeIpResult(ipResult) : "";
+  const igSnapshot = igResult?.snapshot ?? null;
+  const igLocation = igSnapshot?.location || "公开资料未标注";
+  const igLanguage = igSnapshot?.language || "公开资料未标注";
+  const igReelsCount = igSnapshot?.reels ?? igSnapshot?.reelsSampled ?? null;
 
   const handleCopyIp = async () => {
     if (!ipResult) return;
@@ -719,37 +871,28 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
 
       {mode === "ig" && (
         <div className="mt-5">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
               value={igHandle}
-              disabled={loading}
+              disabled={loading || igChatLoading}
               onChange={(e) => setIgHandle(e.target.value)}
-              placeholder="IG 公开账号句柄，如 @your_factory"
+              placeholder="输入 IG 公开账号句柄，如 @your_factory"
               aria-label="Instagram 公开账号句柄"
-              className={inputClass}
-            />
-            <input
-              type="number"
-              value={igViews}
-              disabled={loading}
-              onChange={(e) => setIgViews(e.target.value)}
-              placeholder="近期 Reels 平均播放（可选，自报）"
-              aria-label="近期 Reels 平均播放，可选"
               className={inputClass}
             />
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || igChatLoading}
               onClick={() => runIgCheck()}
               className="rounded-xl bg-cobalt px-6 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              {loading && scanTarget === "ig" ? "正在扫描..." : "生成深度诊断"}
+              {loading && scanTarget === "ig" ? "正在扫描..." : "抓取并诊断"}
             </button>
           </div>
 
           <p className={`mt-3 text-xs leading-5 ${darkHero ? "text-slate-400" : "text-slate-500"}`}>
-            将抓取该账号的公开主页和近期公开内容，再调用模型生成内容说明、诊断与建议方向。私密账号或数据不足时会在结果中说明；真实抓取通常需要 30–90 秒。
+            将抓取该账号的公开主页、近期 Reels 与公开资料，再由 AI 生成账号开场诊断。每次分析可继续追问 3 次；私密账号或数据不足时会在结果中说明，真实抓取通常需要 30–120 秒。
           </p>
 
           {loading && scanTarget === "ig" && (
@@ -761,142 +904,282 @@ export default function DiagnosticWorkbench({ darkHero = false }: { darkHero?: b
           )}
 
           {igResult && (
-            <div className={`mt-6 space-y-4 rounded-2xl border p-5 ${resultShellClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-5">
-                <div className="min-w-0">
-                  <div
-                    className={`break-all font-mono text-lg font-bold tabular-nums ${
-                      darkHero ? "text-white" : "text-[#0D1117]"
-                    }`}
-                  >
-                    {igResult.handle}
+            <div className="mt-6 space-y-4">
+              <div className={`rounded-2xl border p-5 ${resultShellClass}`}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                      账号基础公开信息
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span
+                        className={`break-all font-mono text-xl font-bold tabular-nums ${
+                          darkHero ? "text-white" : "text-[#0D1117]"
+                        }`}
+                      >
+                        {igResult.handle}
+                      </span>
+                      {igResult.snapshot.verified && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            darkHero
+                              ? "border-cobalt/30 bg-cobalt/10 text-blue-300"
+                              : "border-blue-200 bg-blue-50 text-[#1E4ED8]"
+                          }`}
+                        >
+                          公开认证
+                        </span>
+                      )}
+                      {igResult.snapshot.isPrivate && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            darkHero
+                              ? "border-amber-400/25 bg-amber-400/10 text-amber-300"
+                              : "border-[#B45309]/20 bg-[#B45309]/5 text-[#B45309]"
+                          }`}
+                        >
+                          私密账号
+                        </span>
+                      )}
+                    </div>
+                    {igResult.snapshot.fullName && (
+                      <p className={`mt-1 text-xs ${darkHero ? "text-slate-400" : "text-slate-500"}`}>
+                        {igResult.snapshot.fullName}
+                      </p>
+                    )}
                   </div>
                   <div
-                    className={`mt-1 max-w-md text-xs leading-5 ${
+                    className={`text-right text-[10px] leading-5 ${
                       darkHero ? "text-slate-400" : "text-slate-500"
                     }`}
                   >
-                    {igResult.status}
+                    公开数据抓取于
+                    <br />
+                    {new Date(igResult.analyzedAt).toLocaleString("zh-CN", {
+                      timeZone: "Asia/Shanghai",
+                    })}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-4">
-                  <div className="text-right">
-                    <div className={`text-[11px] ${metricLabelClass}`}>账号健康度综合评分</div>
-                    <div className="mt-1 text-[10px] tracking-[0.14em] text-slate-500">公开资料 + 模型分析</div>
-                  </div>
-                  <ScoreGauge
-                    key={igResult.handle}
-                    score={igResult.score}
-                    dark={darkHero}
-                    ariaLabel="账号健康度综合评分"
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                {[
-                  ["粉丝", igResult.snapshot.followers],
-                  ["公开帖数", igResult.snapshot.posts],
-                  ["采样帖数", igResult.snapshot.sampledPosts],
-                  ["平均点赞", igResult.snapshot.avgLikes],
-                  ["平均评论", igResult.snapshot.avgComments],
-                  ["平均播放", igResult.snapshot.avgViews],
-                ].map(([label, value]) => (
-                  <div
-                    key={String(label)}
-                    className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
-                  >
-                    <div className={`text-[11px] ${metricLabelClass}`}>{label}</div>
-                    <div className={`mt-1 font-mono text-sm font-bold tabular-nums ${metricValueClass}`}>
-                      {typeof value === "number" ? value.toLocaleString("zh-CN") : "—"}
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  {[
+                    {
+                      label: "粉丝数",
+                      value: formatIgCount(igResult.snapshot.followers),
+                      mono: true,
+                    },
+                    {
+                      label: "帖子数",
+                      value: formatIgCount(igResult.snapshot.posts),
+                      mono: true,
+                    },
+                    {
+                      label: "Reels 数",
+                      value: formatIgCount(igReelsCount),
+                      mono: true,
+                    },
+                    {
+                      label: "Reels 播放中位数",
+                      value: formatIgViews(igResult.snapshot.medianReelsViews),
+                      mono: igResult.snapshot.medianReelsViews !== null,
+                    },
+                    {
+                      label: "Reels 最高播放",
+                      value: formatIgViews(igResult.snapshot.maxReelsViews),
+                      mono: igResult.snapshot.maxReelsViews !== null,
+                    },
+                    {
+                      label: "公开所在地",
+                      value: igLocation,
+                      mono: false,
+                    },
+                    {
+                      label: "语言特征",
+                      value: igLanguage,
+                      mono: false,
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
+                    >
+                      <div className={`text-[11px] ${metricLabelClass}`}>{item.label}</div>
+                      <div
+                        className={`mt-1 ${
+                          item.mono
+                            ? "font-mono text-sm font-bold tabular-nums"
+                            : "text-xs font-medium"
+                        } ${metricValueClass}`}
+                      >
+                        {item.value}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
 
-              <div className={`rounded-xl p-4 ${metricCardClass}`}>
-                <div className={`text-xs font-semibold ${suggestionTitleClass}`}>内容说明</div>
-                <p className={`mt-2 text-xs leading-6 ${metricNoteClass}`}>
-                  {igResult.contentSummary}
+                <div
+                  className={`mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] leading-5 ${
+                    darkHero ? "text-slate-400" : "text-slate-500"
+                  }`}
+                >
+                  <span>
+                    Reels 播放中位数 / 最高值基于近期 {igResult.snapshot.reelsSampled} 条公开
+                    Reels 样本
+                  </span>
+                  {igResult.snapshot.reelsSampled > igResult.snapshot.reelsWithViews && (
+                    <span>其中 {igResult.snapshot.reelsWithViews} 条返回播放量</span>
+                  )}
+                </div>
+
+                <p className={`mt-3 text-[11px] leading-5 ${disclaimerClass}`}>
+                  {igResult.dataSource} · 分析时间{" "}
+                  {new Date(igResult.analyzedAt).toLocaleString("zh-CN", {
+                    timeZone: "Asia/Shanghai",
+                  })}
+                  。结果仅供运营参考，不代表 Meta 官方判断。
                 </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                {igResult.dimensions.map((d) => (
-                  <div
-                    key={d.label}
-                    className={`rounded-lg border p-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className={metricLabelClass}>{d.label}</span>
-                      <span
-                        className={`font-mono font-bold tabular-nums ${
-                          darkHero ? "text-cobalt" : "text-[#0D1117]"
-                        }`}
-                      >
-                        {d.score}
-                      </span>
-                    </div>
-                    <p className={`mt-1.5 text-[11px] leading-relaxed ${metricNoteClass}`}>
-                      {d.note}
-                    </p>
+              <div className={`ig-chat-enter overflow-hidden rounded-2xl border ${igChatShellClass}`}>
+                <div
+                  className={`flex items-center justify-between gap-3 border-b px-5 py-4 ${igChatDividerClass}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-[#1E4ED8] shadow-[0_0_0_3px_rgba(78,125,224,0.16)]"
+                    />
+                    <span className={`text-xs font-semibold ${suggestionTitleClass}`}>
+                      AI 运营诊断对话
+                    </span>
                   </div>
-                ))}
-              </div>
-
-              <div className={`rounded-xl p-4 ${suggestionBoxClass}`}>
-                <div className={`flex items-center gap-2 text-xs font-semibold ${suggestionTitleClass}`}>
                   <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#1E4ED8] shadow-[0_0_0_3px_rgba(78,125,224,0.16)]"
-                  />
-                  建议方向
-                </div>
-                <p className={`mt-2 text-xs leading-6 ${suggestionTextClass}`}>
-                  {igResult.direction}
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className={`flex items-center gap-2 text-xs font-semibold ${suggestionTitleClass}`}>
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#1E4ED8] shadow-[0_0_0_3px_rgba(78,125,224,0.16)]"
-                  />
-                  大头哥实战优化建议
-                </div>
-                {igResult.actions.map((a) => (
-                  <div
-                    key={a.title}
-                    className={`rounded-lg border p-3.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${metricCardClass}`}
+                    className={`font-mono text-[11px] tabular-nums ${
+                      darkHero ? "text-slate-400" : "text-slate-500"
+                    }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                          darkHero ? "bg-cobalt/20 text-blue-300" : "bg-blue-50 text-[#1E4ED8]"
-                        }`}
+                    剩余对话：{igChatRemaining}/{IG_CHAT_LIMIT}
+                  </span>
+                </div>
+
+                <div
+                  ref={igChatListRef}
+                  aria-live="polite"
+                  aria-label="AI 运营诊断对话记录"
+                  className="max-h-[480px] space-y-4 overflow-y-auto px-5 py-4"
+                >
+                  {igChatMessages.map((message, index) => {
+                    const isAssistant = message.role === "assistant";
+                    return (
+                      <div
+                        key={`${message.role}-${index}`}
+                        className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}
                       >
-                        {a.priority}
-                      </span>
-                      <span className="text-xs font-semibold">{a.title}</span>
+                        <div
+                          className={`max-w-[92%] rounded-2xl border px-4 py-3 text-xs leading-6 ${
+                            isAssistant ? igChatAssistantClass : igChatUserClass
+                          }`}
+                        >
+                          <div
+                            className={`mb-1 text-[10px] font-semibold tracking-[0.08em] ${
+                              isAssistant
+                                ? darkHero
+                                  ? "text-blue-300"
+                                  : "text-[#1E4ED8]"
+                                : "text-white/70"
+                            }`}
+                          >
+                            {isAssistant
+                              ? index === 0
+                                ? "AI 开场分析"
+                                : "大头哥 AI"
+                              : "你"}
+                          </div>
+                          <div className="whitespace-pre-wrap break-words">
+                            {message.content}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {igChatLoading && (
+                    <div className="flex justify-start">
+                      <div
+                        className={`rounded-2xl border px-4 py-3 text-xs ${igChatAssistantClass}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="flex gap-1" aria-hidden="true">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt [animation-delay:120ms]" />
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt [animation-delay:240ms]" />
+                          </span>
+                          <span>AI 正在结合公开数据思考…</span>
+                        </div>
+                      </div>
                     </div>
+                  )}
+                </div>
+
+                <div className={`border-t px-5 py-4 ${igChatDividerClass}`}>
+                  {igChatError && (
                     <p
-                      className={`mt-1.5 text-xs leading-relaxed ${
-                        darkHero ? "text-slate-300" : "text-slate-600"
+                      className={`mb-3 text-[11px] leading-5 ${
+                        darkHero ? "text-rose-300" : "text-rose-600"
                       }`}
                     >
-                      {a.detail}
+                      {igChatError}
                     </p>
-                  </div>
-                ))}
+                  )}
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void sendIgChat();
+                    }}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={igChatInput}
+                      maxLength={800}
+                      disabled={igChatLoading || igChatRemaining <= 0}
+                      onChange={(event) => setIgChatInput(event.target.value)}
+                      placeholder={
+                        igChatRemaining <= 0
+                          ? "本次 3 轮免费深度分析已结束"
+                          : "继续追问定位、内容、Reels 或转化问题…"
+                      }
+                      aria-label="继续追问账号运营问题"
+                      className={`min-w-0 flex-1 rounded-xl border px-4 py-3 text-sm outline-none transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus:border-cobalt disabled:cursor-not-allowed disabled:opacity-60 ${igChatInputClass}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={
+                        igChatLoading ||
+                        igChatRemaining <= 0 ||
+                        !igChatInput.trim()
+                      }
+                      className="shrink-0 rounded-xl bg-cobalt px-4 py-3 text-sm font-semibold text-white shadow-[0_16px_38px_-20px_rgba(30,78,216,0.95)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
+                    >
+                      {igChatLoading ? "发送中..." : "发送"}
+                    </button>
+                  </form>
+
+                  {igChatRemaining <= 0 && (
+                    <div className={`mt-4 rounded-xl border p-4 ${igChatEndClass}`}>
+                      <p className="text-xs leading-6">
+                        本次 3 轮免费深度分析已结束。如需人工 1v1 深度诊断或陪跑支持，可前往深度咨询。
+                      </p>
+                      <Link
+                        href="/consulting"
+                        className="mt-3 inline-flex items-center rounded-lg bg-cobalt px-4 py-2 text-xs font-semibold text-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-blue-700"
+                      >
+                        前往深度咨询
+                      </Link>
+                    </div>
+                  )}
+                </div>
               </div>
-              <p className={`text-[11px] leading-5 ${disclaimerClass}`}>
-                {igResult.dataSource} · 分析时间{" "}
-                {new Date(igResult.analyzedAt).toLocaleString("zh-CN", {
-                  timeZone: "Asia/Shanghai",
-                })}
-                。结果仅供运营参考，不代表 Meta 官方判断。
-              </p>
             </div>
           )}
         </div>

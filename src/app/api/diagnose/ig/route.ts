@@ -9,6 +9,7 @@ import {
   getUserQuotaStatus,
 } from "@/lib/quota";
 import { InstagramDataError } from "@/lib/instagram";
+import { createIgChatSession } from "@/lib/ig-chat";
 
 export async function POST(req: Request) {
   try {
@@ -50,10 +51,18 @@ export async function POST(req: Request) {
       niche: body.niche,
       painPoint: body.painPoint,
     });
+    const chatSession = createIgChatSession(result.handle);
     const updatedQuota = user
       ? consumeUserQuota(user.id)
       : consumeIpQuota(clientIp);
-    return NextResponse.json({ ...result, quota: updatedQuota });
+    return NextResponse.json({
+      ...result,
+      chat: {
+        sessionId: chatSession.id,
+        remainingFollowUps: chatSession.remaining,
+      },
+      quota: updatedQuota,
+    });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "诊断失败";
     return NextResponse.json(

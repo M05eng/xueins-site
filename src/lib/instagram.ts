@@ -1,6 +1,7 @@
 const APIFY_API_BASE_URL = "https://api.apify.com/v2";
 const APIFY_INSTAGRAM_ACTOR = "apify~instagram-scraper";
 const MAX_POSTS = 12;
+const MAX_REELS = 12;
 const APIFY_TIMEOUT_MS = 120000;
 
 export class InstagramDataError extends Error {
@@ -15,6 +16,7 @@ export class InstagramDataError extends Error {
 
 export interface InstagramPostSnapshot {
   type?: string;
+  ownerUsername?: string;
   caption?: string;
   likes?: number | null;
   comments?: number | null;
@@ -33,7 +35,11 @@ export interface InstagramProfileSnapshot {
   isBusinessAccount?: boolean | null;
   verified?: boolean | null;
   private?: boolean | null;
+  cityName: string | null;
+  addressStreet: string | null;
+  totalClips: number | null;
   latestPosts: InstagramPostSnapshot[];
+  latestReels: InstagramPostSnapshot[];
   fetchedAt: string;
 }
 
@@ -62,6 +68,7 @@ function postViews(post: Record<string, unknown>) {
 function normalizePost(raw: Record<string, unknown>): InstagramPostSnapshot {
   return {
     type: toStringValue(raw.type),
+    ownerUsername: toStringValue(raw.ownerUsername),
     caption: toStringValue(raw.caption)?.slice(0, 800),
     likes: toFiniteNumber(raw.likesCount),
     comments: toFiniteNumber(raw.commentsCount),
@@ -184,6 +191,12 @@ export async function fetchInstagramProfile(
     )
     .slice(0, MAX_POSTS)
     .map(normalizePost);
+  const rawStatistics =
+    record.statistics &&
+    typeof record.statistics === "object" &&
+    !Array.isArray(record.statistics)
+      ? (record.statistics as Record<string, unknown>)
+      : null;
 
   return {
     username: toStringValue(record.username) ?? handle,
@@ -199,7 +212,87 @@ export async function fetchInstagramProfile(
         : null,
     verified: typeof record.verified === "boolean" ? record.verified : null,
     private: typeof record.private === "boolean" ? record.private : null,
+    cityName:
+      toStringValue(rawStatistics?.city_name) ??
+      toStringValue(record.city) ??
+      null,
+    addressStreet:
+      toStringValue(rawStatistics?.address_street) ??
+      toStringValue(record.addressStreet) ??
+      null,
+    totalClips: toFiniteNumber(rawStatistics?.total_clips_count),
     latestPosts,
+    latestReels: [],
     fetchedAt: new Date().toISOString(),
   };
+}
+
+export async function fetchInstagramReels(
+  handle: string
+): Promise<InstagramPostSnapshot[]> {
+  const token = process.env.APIFY_TOKEN?.trim();
+  if (!token) {
+    throw new InstagramDataError(
+      "Instagram 数据抓取服务未配置（APIFY_TOKEN），请先开通并配置第三方抓取服务。",
+      503
+    );
+  }
+
+  const baseUrl = (process.env.APIFY_API_BASE_URL || APIFY_API_BASE_URL).replace(
+    /\/$/,
+    ""
+  );
+  const actor = (process.env.APIFY_INSTAGRAM_ACTOR || APIFY_INSTAGRAM_ACTOR)
+    .replace("/", "~")
+    .trim();
+  const url = `${baseUrl}/acts/${actor}/run-sync-get-dataset-items`;
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        directUrls: [`https://www.instagram.com/${encodeURIComponent(handle)}/`],
+        resultsType: "reels",
+        resultsLimit: MAX_REELS,
+      }),
+      signal: AbortSignal.timeout(APIFY_TIMEOUT_MS),
+      cache: "no-store",
+    });
+  } catch (error: unknown) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    throw new InstagramDataError(
+      timedOut
+        ? "近期 Reels 抓取超时，请稍后重试。"
+        : "近期 Reels 抓取网络异常，请稍后重试。",
+      timedOut ? 504 : 502
+    );
+  }
+
+  if (!res.ok) {
+    throw new InstagramDataError(
+      `近期 Reels 抓取失败（HTTP ${res.status}）。请检查 APIFY_TOKEN、账户额度或稍后重试。`,
+      res.status === 401 || res.status === 403 ? 503 : 502
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await res.json();
+  } catch {
+    throw new InstagramDataError("近期 Reels 返回了无法解析的内容。", 502);
+  }
+
+  return getDatasetItems(payload)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        Boolean(item) && typeof item === "object"
+    )
+    .filter((item) => !item.error)
+    .slice(0, MAX_REELS)
+    .map(normalizePost);
 }

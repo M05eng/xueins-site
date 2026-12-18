@@ -26,6 +26,10 @@ export async function POST(req: Request) {
         summary: String(body.summary || ""),
         readTime: String(body.readTime || "4 分钟"),
         coverImage: body.coverImage ? String(body.coverImage) : undefined,
+        coverAspect:
+          body.coverAspect === "16:9" || body.coverAspect === "1:1"
+            ? body.coverAspect
+            : undefined,
         sourceNote: body.sourceNote ? String(body.sourceNote) : undefined,
         datougeTake: body.datougeTake ? String(body.datougeTake) : undefined,
         faqs: Array.isArray(body.faqs) ? body.faqs : [],

@@ -112,6 +112,7 @@ export function saveArticle(
     readTime: meta.readTime || "4 分钟",
   };
   if (meta.coverImage) frontmatter.coverImage = meta.coverImage;
+  if (meta.coverAspect) frontmatter.coverAspect = meta.coverAspect;
   if (meta.sourceNote) frontmatter.sourceNote = meta.sourceNote;
   if (meta.datougeTake) frontmatter.datougeTake = meta.datougeTake;
   if (meta.faqs && meta.faqs.length > 0) frontmatter.faqs = meta.faqs;

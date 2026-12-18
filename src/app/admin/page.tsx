@@ -364,13 +364,26 @@ export default function AdminPage() {
   );
 
   const handleAutoFetchNews = async () => {
+    if (
+      withImage &&
+      coverStyle === CUSTOM_COVER_STYLE_ID &&
+      !customCoverStyle.trim()
+    ) {
+      showMessage("请先填写自定义封面风格描述。", "error");
+      return;
+    }
     setFetchingNews(true);
     setMsg("");
     try {
       const res = await adminFetch("/api/admin/fetch-news", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maxCount: 2, withImage }),
+        body: JSON.stringify({
+          maxCount: 2,
+          withImage,
+          styleId: coverStyle,
+          customStyle: customCoverStyle.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "自动抓取失败");
@@ -389,18 +402,40 @@ export default function AdminPage() {
   };
 
   const handleGenerate = async () => {
+    if (
+      withImage &&
+      coverStyle === CUSTOM_COVER_STYLE_ID &&
+      !customCoverStyle.trim()
+    ) {
+      showMessage("请先填写自定义封面风格描述。", "error");
+      return;
+    }
     setLoading(true);
     setMsg("");
     try {
       const res = await adminFetch("/api/admin/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sourceUrl, rawText, targetType, withImage }),
+        body: JSON.stringify({
+          sourceUrl,
+          rawText,
+          targetType,
+          withImage,
+          styleId: coverStyle,
+          customStyle: customCoverStyle.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "生成失败");
       setDraft(data.draft);
-      showMessage("已重构为 SEO / GEO 友好草稿，请预览微调后点击发布。", "success");
+      if (data.coverError) {
+        showMessage(
+          `草稿已生成，但封面生成失败：${data.coverError}`,
+          "error"
+        );
+      } else {
+        showMessage("已重构为 SEO / GEO 友好草稿，请预览微调后点击发布。", "success");
+      }
     } catch (e: unknown) {
       showMessage(e instanceof Error ? e.message : "生成失败", "error");
     } finally {
@@ -807,6 +842,67 @@ export default function AdminPage() {
               />
             </div>
 
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="generate-cover-style" className={LABEL_CLASS}>
+                  洗稿封面风格
+                </label>
+                <select
+                  id="generate-cover-style"
+                  value={coverStyle}
+                  disabled={loading}
+                  onChange={(e) => {
+                    const nextStyle = e.target.value;
+                    if (!isCoverStyleId(nextStyle)) return;
+                    setCoverStyle(nextStyle);
+                    try {
+                      window.localStorage.setItem("xueins-cover-style-v2", nextStyle);
+                    } catch {
+                      // localStorage 不可用时忽略。
+                    }
+                  }}
+                  className={`mt-1.5 appearance-none ${INPUT_CLASS}`}
+                >
+                  {COVER_STYLE_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_COVER_STYLE_ID}>自定义风格描述</option>
+                </select>
+              </div>
+              {coverStyle === CUSTOM_COVER_STYLE_ID && (
+                <div>
+                  <label htmlFor="generate-cover-custom-style" className={LABEL_CLASS}>
+                    自定义风格描述
+                  </label>
+                  <input
+                    id="generate-cover-custom-style"
+                    value={customCoverStyle}
+                    disabled={loading}
+                    maxLength={300}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setCustomCoverStyle(value);
+                      try {
+                        window.localStorage.setItem(
+                          "xueins-cover-custom-style",
+                          value
+                        );
+                      } catch {
+                        // localStorage 不可用时忽略。
+                      }
+                    }}
+                    placeholder="例如：暖色调工业风，真实工厂与金属材质，自然光，高端商业摄影"
+                    className={`mt-1.5 ${INPUT_CLASS}`}
+                  />
+                </div>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-slate-500">
+              默认参考风会生成 16:9 横版并带精简中文关键词；其余风格为方形无字。此处的风格也与下方文章换封面共用。
+            </p>
+
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <label className="flex items-center gap-2 text-xs text-slate-300">
@@ -817,7 +913,7 @@ export default function AdminPage() {
                     onChange={(e) => setWithImage(e.target.checked)}
                     className="h-4 w-4 accent-cobalt disabled:cursor-not-allowed disabled:opacity-50"
                   />
-                  同时调用 AI 生成克制高级风封面配图
+                  同时生成封面配图（使用上方所选封面风格）
                 </label>
                 {keyStatus?.image.configured === false && (
                   <p className="mt-1 text-[11px] text-amber-300/80">
@@ -896,7 +992,11 @@ export default function AdminPage() {
                 <img
                   src={draft.coverImage}
                   alt="AI Cover"
-                  className="max-h-56 rounded-xl border border-slate-700 object-cover"
+                  className={
+                    draft.coverAspect === "16:9"
+                      ? "aspect-video w-full max-w-xl rounded-xl border border-slate-700 object-cover"
+                      : "max-h-56 rounded-xl border border-slate-700 object-cover"
+                  }
                 />
               )}
               <textarea

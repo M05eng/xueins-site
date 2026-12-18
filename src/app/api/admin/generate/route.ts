@@ -1,6 +1,19 @@
 import { NextResponse } from "next/server";
-import { fetchUrlText, rewriteForSeoGeo, generateCoverImage } from "@/lib/ai";
+import {
+  fetchUrlText,
+  rewriteForSeoGeo,
+  generateCoverHeadline,
+  generateCoverImageDetailed,
+} from "@/lib/ai";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import {
+  DEFAULT_COVER_STYLE_ID,
+  buildCoverPrompt,
+  getCoverAspect,
+  getCoverStylePreset,
+  getCoverStyleSize,
+  isCoverStyleId,
+} from "@/lib/cover-styles";
 
 export async function POST(req: Request) {
   try {
@@ -15,7 +28,23 @@ export async function POST(req: Request) {
       );
     }
 
-    const { sourceUrl, rawText, targetType, withImage } = await req.json();
+    const body = await req.json();
+    const { sourceUrl, rawText, targetType, withImage } = body;
+    const requestedStyle = body?.styleId;
+    if (requestedStyle !== undefined && !isCoverStyleId(requestedStyle)) {
+      return NextResponse.json({ error: "无效的封面风格" }, { status: 400 });
+    }
+    const styleId = isCoverStyleId(requestedStyle)
+      ? requestedStyle
+      : DEFAULT_COVER_STYLE_ID;
+    const customStyle =
+      typeof body?.customStyle === "string" ? body.customStyle.trim() : "";
+    if (withImage && styleId === "custom" && !customStyle) {
+      return NextResponse.json(
+        { error: "请先填写自定义封面风格描述" },
+        { status: 400 }
+      );
+    }
 
     let combinedText = String(rawText || "").trim();
     if (sourceUrl && typeof sourceUrl === "string" && sourceUrl.trim().startsWith("http")) {
@@ -33,14 +62,40 @@ export async function POST(req: Request) {
       targetType: targetType === "news" ? "news" : "knowledge",
     });
 
-    if (withImage && draft.imagePrompt) {
-      const cover = await generateCoverImage(draft.imagePrompt, draft.slug);
-      if (cover) draft.coverImage = cover;
+    let coverError: string | undefined;
+    if (withImage) {
+      const preset = getCoverStylePreset(styleId);
+      const headline =
+        preset?.allowHeadline === true
+          ? await generateCoverHeadline({
+              title: draft.title,
+              summary: draft.summary,
+            })
+          : undefined;
+      const result = await generateCoverImageDetailed(
+        buildCoverPrompt({
+          title: draft.title,
+          summary: draft.summary,
+          category: draft.category,
+          styleId,
+          customStyle,
+          headline,
+        }),
+        draft.slug,
+        getCoverStyleSize(styleId)
+      );
+      if (result.image) {
+        draft.coverImage = result.image;
+        draft.coverAspect = getCoverAspect(styleId);
+      } else {
+        coverError = result.error || "封面生成失败";
+      }
     }
 
     return NextResponse.json({
       ok: true,
       draft,
+      ...(coverError ? { coverError } : {}),
     });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "AI 解析重构失败";

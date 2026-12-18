@@ -5,6 +5,10 @@ import {
   isAdminAuthenticated,
   timingSafeStringEqual,
 } from "@/lib/admin-auth";
+import {
+  DEFAULT_COVER_STYLE_ID,
+  isCoverStyleId,
+} from "@/lib/cover-styles";
 
 export async function POST(req: Request) {
   try {
@@ -28,16 +32,39 @@ export async function POST(req: Request) {
       );
     }
 
-    let body: { maxCount?: number; withImage?: boolean } = {};
+    let body: {
+      maxCount?: number;
+      withImage?: boolean;
+      styleId?: unknown;
+      customStyle?: unknown;
+    } = {};
     try {
       body = await req.json();
     } catch {
       // Allow empty body for cron calls
     }
 
+    const requestedStyle = body.styleId;
+    if (requestedStyle !== undefined && !isCoverStyleId(requestedStyle)) {
+      return NextResponse.json({ error: "无效的封面风格" }, { status: 400 });
+    }
+    const styleId = isCoverStyleId(requestedStyle)
+      ? requestedStyle
+      : DEFAULT_COVER_STYLE_ID;
+    const customStyle =
+      typeof body.customStyle === "string" ? body.customStyle.trim() : "";
+    if (body.withImage && styleId === "custom" && !customStyle) {
+      return NextResponse.json(
+        { error: "请先填写自定义封面风格描述" },
+        { status: 400 }
+      );
+    }
+
     const result = await fetchAndPublishHotInsNews({
       maxCount: body.maxCount ?? 2,
       withImage: body.withImage ?? false,
+      styleId,
+      customCoverStyle: customStyle,
     });
 
     revalidatePath("/");

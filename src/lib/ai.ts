@@ -23,6 +23,7 @@ export interface GeneratedArticleDraft {
   faqs: { q: string; a: string }[];
   imagePrompt: string;
   coverImage?: string;
+  coverAspect?: "1:1" | "16:9";
 }
 
 export async function fetchUrlText(url: string): Promise<string> {
